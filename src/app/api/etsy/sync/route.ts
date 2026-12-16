@@ -9,10 +9,20 @@ export async function POST(request: NextRequest) {
   try {
     const origin = new URL(env("ETSY_REDIRECT_URI")).origin;
 
-    if (request.headers.get("origin") !== origin ||
-        !(await isAdmin())) {
+    if (!(await isAdmin())) {
       return NextResponse.json(
-        { error: "Unauthorized" },
+        { error: "Admin session required" },
+        { status: 403 }
+      );
+    }
+
+    if (request.headers.get("origin") !== origin) {
+      return NextResponse.json(
+        {
+          error: "Origin mismatch",
+          received: request.headers.get("origin"),
+          expected: origin
+        },
         { status: 403 }
       );
     }
