@@ -16,7 +16,12 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    if (request.headers.get("origin") !== origin) {
+    const allowedOrigins = new Set([
+      origin,
+      "https://poykee.com"
+    ]);
+
+    if (!allowedOrigins.has(request.headers.get("origin") || "")) {
       return NextResponse.json(
         {
           error: "Origin mismatch",
