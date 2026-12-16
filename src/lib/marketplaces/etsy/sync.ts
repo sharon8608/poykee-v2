@@ -9,7 +9,19 @@ type EtsyListing = {
   state?: string;
   quantity?: number;
   url?: string;
-  sku?: string[];
+  skus?: string[];
+  views?: number;
+  num_favorers?: number;
+  original_creation_timestamp?: number;
+  last_modified_timestamp?: number;
+  item_length?: number;
+  item_width?: number;
+  item_height?: number;
+  item_dimensions_unit?: string;
+  shop_section_id?: number;
+  when_made?: string;
+  who_made?: string;
+  has_variations?: boolean;
   tags?: string[];
   materials?: string[];
   taxonomy_id?: number;
@@ -18,7 +30,7 @@ type EtsyListing = {
     divisor: number;
     currency_code: string;
   };
-  Images?: {
+  images?: {
     url_fullxfull?: string;
     url_570xN?: string;
   }[];
@@ -62,7 +74,7 @@ export async function syncEtsyListings() {
       account_id: String(shop.shop_id),
       listing_id: String(item.listing_id),
       marketplace: "etsy.com",
-      sku: item.sku?.join(", ") || null,
+      sku: item.skus?.filter(Boolean).join(", ") || null,
       title: item.title,
       original_description: item.description || "",
       price: item.price?.divisor
@@ -72,13 +84,29 @@ export async function syncEtsyListings() {
       quantity: item.quantity ?? null,
       status: item.state || "active",
       listing_url: item.url || null,
-      image_urls: (item.Images || [])
+      image_urls: (item.images || [])
         .map(img => img.url_fullxfull || img.url_570xN)
         .filter(Boolean),
       item_specifics: {
         tags: item.tags || [],
         materials: item.materials || [],
-        taxonomy_id: item.taxonomy_id
+        taxonomy_id: item.taxonomy_id,
+        views: item.views,
+        favorites: item.num_favorers,
+        original_creation_timestamp:
+          item.original_creation_timestamp,
+        last_modified_timestamp:
+          item.last_modified_timestamp,
+        shop_section_id: item.shop_section_id,
+        when_made: item.when_made,
+        who_made: item.who_made,
+        has_variations: item.has_variations,
+        dimensions: {
+          length: item.item_length,
+          width: item.item_width,
+          height: item.item_height,
+          unit: item.item_dimensions_unit
+        }
       },
       last_synced_at: new Date().toISOString(),
       updated_at: new Date().toISOString()
