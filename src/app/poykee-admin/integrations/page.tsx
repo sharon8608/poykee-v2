@@ -47,6 +47,19 @@ export default async function IntegrationsPage() {
         >
           {data ? "Reconnect Etsy" : "Connect Etsy"}
         </a>
+
+        {data && (
+          <form action="/api/etsy/sync"
+                method="POST"
+                className="mt-4">
+            <button
+              type="submit"
+              className="rounded bg-black px-6 py-3 text-white"
+            >
+              Synchronize Etsy listings
+            </button>
+          </form>
+        )}
       </div>
 
       <div className="mt-6 max-w-xl rounded-xl border bg-white p-6">
