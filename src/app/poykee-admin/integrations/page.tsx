@@ -49,7 +49,8 @@ export default async function IntegrationsPage() {
         </a>
 
         {data && (
-          <form action="/api/etsy/sync"
+          <>
+<form action="/api/etsy/sync"
                 method="POST"
                 className="mt-4">
             <button
@@ -59,6 +60,16 @@ export default async function IntegrationsPage() {
               Synchronize Etsy listings
             </button>
           </form>
+        <form action="/api/etsy/enrich" method="POST">
+          <button
+            type="submit"
+            className="rounded bg-blue-600 px-4 py-2 text-white"
+          >
+            Enrich Etsy listings
+          </button>
+        </form>
+</>
+
         )}
       </div>
 
