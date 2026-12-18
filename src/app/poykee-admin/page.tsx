@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { supabase } from "@/lib/supabase";
+import { getSupabase } from "@/lib/supabase";
 
 export const dynamic = "force-dynamic";
 
@@ -11,7 +11,7 @@ export default async function AdminPage({
   const { q } = await searchParams;
   const search = q?.trim() || "";
 
-  let query = supabase
+  let query = getSupabase()
     .from("products")
     .select("id, title, slug, price, image_url, category, inventory, published")
     .order("created_at", { ascending: false })

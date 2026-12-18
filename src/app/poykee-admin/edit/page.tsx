@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { supabase } from "@/lib/supabase";
+import { getSupabase } from "@/lib/supabase";
 
 export const dynamic = "force-dynamic";
 
@@ -13,7 +13,7 @@ async function updateProduct(formData: FormData) {
   const inventory = Number(formData.get("inventory") || 0);
   const published = formData.get("published") === "on";
 
-  const { error } = await supabase
+  const { error } = await getSupabase()
     .from("products")
     .update({ title, description, price, inventory, published })
     .eq("id", id);
@@ -28,7 +28,7 @@ async function deleteProduct(formData: FormData) {
 
   const id = String(formData.get("id"));
 
-  const { error } = await supabase.from("products").delete().eq("id", id);
+  const { error } = await getSupabase().from("products").delete().eq("id", id);
 
   if (error) throw new Error(error.message);
 
@@ -44,7 +44,7 @@ export default async function EditProductPage({
 
   if (!id) return <main className="p-8">Missing product id</main>;
 
-  const { data: product, error } = await supabase
+  const { data: product, error } = await getSupabase()
     .from("products")
     .select("*")
     .eq("id", id)
