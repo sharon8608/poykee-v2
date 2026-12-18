@@ -52,6 +52,8 @@ function wixImageToUrl(image: string) {
   const clean = image.trim();
   if (!clean) return "";
   if (clean.startsWith("http")) return clean;
+  const wix = clean.match(/^wix:image:\/\/v1\/([^/#]+)/);
+  if (wix) return `https://static.wixstatic.com/media/${wix[1]}`;
   return `https://static.wixstatic.com/media/${clean}`;
 }
 
@@ -103,8 +105,8 @@ export function getProductBySlug(slug: string) {
   return getProducts().find((product) => product.slug === slug);
 }
 
-export function getFeaturedProducts(limit = 24) {
-  const products = getProducts().filter(
+export function getFeaturedProducts(limit = 24, source = getProducts()) {
+  const products = source.filter(
     (product) =>
       product.visible &&
       product.inventory > 0 &&

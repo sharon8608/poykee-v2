@@ -70,6 +70,7 @@ export async function getEtsyConnection() {
         client_id: env("ETSY_API_KEY"),
         refresh_token: decryptToken(data.refresh_token)
       }),
+      signal: AbortSignal.timeout(8000),
       cache: "no-store"
     }
   );
@@ -128,6 +129,7 @@ export async function etsyGet(path: string) {
         Authorization:
           `Bearer ${connection.accessToken}`
       },
+      signal: AbortSignal.timeout(8000),
       cache: "no-store"
     }
   );
