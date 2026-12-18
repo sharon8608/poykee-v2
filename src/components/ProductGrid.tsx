@@ -31,7 +31,7 @@ export default function ProductGrid({ products }: { products: Product[] }) {
               {product.collection.slice(0, 2).join(" • ")}
             </p>
             <p className="mt-2 text-base text-neutral-900">
-              ${product.price.toLocaleString()}
+              {product.price > 0 ? `$${product.price.toLocaleString()}` : "Price on request"}
             </p>
           </div>
         </Link>

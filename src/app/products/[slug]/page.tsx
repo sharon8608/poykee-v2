@@ -2,8 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { createClient } from "@supabase/supabase-js";
-import { getProductBySlug } from "@/lib/products";
+import { getLiveProductBySlug } from "@/lib/catalog";
 import PayPalCheckout from "@/components/PayPalCheckout";
 
 export const dynamic = "force-dynamic";
@@ -12,49 +11,11 @@ type PageProps = {
   params: Promise<{ slug: string }>;
 };
 
-async function findDatabaseProduct(slug: string, sku?: string) {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.SUPABASE_SECRET_KEY;
-
-  if (!url || !key) return null;
-
-  const supabase = createClient(url, key);
-
-  const fields =
-    "id,slug,title,description,price,image_url,category,inventory,published,sku";
-
-  if (sku) {
-    const { data, error } = await supabase
-      .from("products")
-      .select(fields)
-      .eq("sku", sku)
-      .maybeSingle();
-
-    if (error) {
-      console.error("Product SKU lookup failed:", error.message);
-    }
-
-    if (data) return data;
-  }
-
-  const { data, error } = await supabase
-    .from("products")
-    .select(fields)
-    .eq("slug", slug)
-    .maybeSingle();
-
-  if (error) {
-    console.error("Product slug lookup failed:", error.message);
-  }
-
-  return data;
-}
-
 export async function generateMetadata({
   params,
 }: PageProps): Promise<Metadata> {
   const { slug } = await params;
-  const product = getProductBySlug(slug);
+  const product = await getLiveProductBySlug(slug);
 
   if (!product) {
     return {
@@ -77,46 +38,11 @@ export async function generateMetadata({
 export default async function ProductPage({ params }: PageProps) {
   const { slug } = await params;
 
-  const localProduct = getProductBySlug(slug);
-
-  const dbProduct = await findDatabaseProduct(
-    slug,
-    localProduct?.sku
-  );
-
-  if (!localProduct && !dbProduct) {
-    notFound();
-  }
-
-  const title =
-    dbProduct?.title || localProduct?.name || "Artwork";
-
-  const description =
-    dbProduct?.description ||
-    localProduct?.description ||
-    "Contact us for more information about this artwork.";
-
-  const price =
-    dbProduct?.price ?? localProduct?.price ?? 0;
-
-  const images =
-    localProduct?.imageUrls?.length
-      ? localProduct.imageUrls
-      : dbProduct?.image_url
-        ? [dbProduct.image_url]
-        : [];
-
-  const collections =
-    localProduct?.collection?.length
-      ? localProduct.collection
-      : dbProduct?.category
-        ? [dbProduct.category]
-        : [];
-
-  const available =
-    !!dbProduct &&
-    dbProduct.published === true &&
-    Number(dbProduct.inventory) > 0;
+  const product = await getLiveProductBySlug(slug);
+  if (!product) notFound();
+  const { name: title, price, imageUrls: images, collection: collections } = product;
+  const description = product.description || "Contact us for more information about this artwork.";
+  const available = product.visible && product.inventory > 0 && price > 0;
 
   return (
     <main className="min-h-screen bg-white text-neutral-950">
@@ -165,9 +91,9 @@ export default async function ProductPage({ params }: PageProps) {
             </p>
           </div>
 
-          {localProduct?.sku && (
+          {product.sku && (
             <p className="mt-6 text-sm text-neutral-500">
-              SKU: {localProduct.sku}
+              SKU: {product.sku}
             </p>
           )}
 
@@ -178,9 +104,9 @@ export default async function ProductPage({ params }: PageProps) {
             Ask about this artwork
           </Link>
 
-          {available && dbProduct ? (
+          {available ? (
             <PayPalCheckout
-              productId={dbProduct.id}
+              productId={product.id}
               clientId={process.env.PAYPAL_CLIENT_ID!}
             />
           ) : (

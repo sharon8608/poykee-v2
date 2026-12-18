@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import EtsyControls from "./EtsyControls";
 import { createClient } from "@supabase/supabase-js";
 import { env, isAdmin } from "@/lib/marketplaces/etsy/oauth";
 
@@ -32,7 +33,7 @@ export default async function IntegrationsPage() {
 
         <p className="mb-4">
           {error ? "Connection status unavailable" :
-            data ? "Authorization saved" : "Not connected"}
+            data ? "Connected — authorization saved" : "Not connected"}
         </p>
 
         {data && (
@@ -48,29 +49,7 @@ export default async function IntegrationsPage() {
           {data ? "Reconnect Etsy" : "Connect Etsy"}
         </a>
 
-        {data && (
-          <>
-<form action="/api/etsy/sync"
-                method="POST"
-                className="mt-4">
-            <button
-              type="submit"
-              className="rounded bg-black px-6 py-3 text-white"
-            >
-              Synchronize Etsy listings
-            </button>
-          </form>
-        <form action="/api/etsy/enrich" method="POST">
-          <button
-            type="submit"
-            className="rounded bg-blue-600 px-4 py-2 text-white"
-          >
-            Enrich Etsy listings
-          </button>
-        </form>
-</>
-
-        )}
+        {data && <EtsyControls />}
       </div>
 
       <div className="mt-6 max-w-xl rounded-xl border bg-white p-6">

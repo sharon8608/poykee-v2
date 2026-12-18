@@ -1,118 +1,91 @@
 import Link from "next/link";
 import ProductGrid from "@/components/ProductGrid";
-import { getProducts } from "@/lib/products";
+import CatalogSearch from "@/components/CatalogSearch";
+import { getLiveProducts } from "@/lib/catalog";
+import { categories, filterCatalog } from "@/lib/catalog-filters";
 
-const categories = [
-  { label: "All Works", value: "" },
-  { label: "Paintings", value: "paintings" },
-  { label: "Drawings", value: "drawings" },
-  { label: "Prints", value: "prints" },
-  { label: "Photography", value: "photography" },
-];
+export const dynamic = "force-dynamic";
+const PAGE_SIZE = 48;
 
-function matchesCategory(collections: string[], category: string) {
-  if (!category) return true;
-
-  const text = collections.join(" ").toLowerCase();
-
-  if (category === "paintings") {
-    return text.includes("painting");
-  }
-
-  if (category === "drawings") {
-    return (
-      text.includes("drawing") ||
-      text.includes("watercolor") ||
-      text.includes("watercolour") ||
-      text.includes("pastel")
-    );
-  }
-
-  if (category === "prints") {
-    return (
-      text.includes("print") ||
-      text.includes("etching") ||
-      text.includes("engraving") ||
-      text.includes("lithograph")
-    );
-  }
-
-  if (category === "photography") {
-    return (
-      text.includes("photo") ||
-      text.includes("photography") ||
-      text.includes("photograph") ||
-      text.includes("cdv")
-    );
-  }
-
-  return true;
+function scalar(value?: string | string[]) {
+  return (Array.isArray(value) ? value[0] : value) || "";
 }
 
-export default async function ProductsPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ category?: string }>;
+function price(value: string) {
+  if (!value.trim()) return null;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
+}
+
+export default async function ProductsPage({ searchParams }: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const { category = "" } = await searchParams;
-
-  const allProducts = getProducts();
-
-  const products = allProducts.filter((product) =>
-    matchesCategory(product.collection, category.toLowerCase())
-  );
-
-  const active =
-    categories.find((item) => item.value === category.toLowerCase()) ||
-    categories[0];
+  const params = await searchParams;
+  const q = scalar(params.q).trim().slice(0, 150);
+  const active = categories.find(item => item.value === scalar(params.category).toLowerCase()) || categories[0];
+  const min = price(scalar(params.min));
+  const max = price(scalar(params.max));
+  const invalidRange = min !== null && max !== null && min > max;
+  const all = await getLiveProducts().catch(() => null);
+  const products = all && !invalidRange ? filterCatalog(all, q, active.value, min, max) : [];
+  const pageCount = Math.max(1, Math.ceil(products.length / PAGE_SIZE));
+  const requested = Number.parseInt(scalar(params.page), 10);
+  const page = Math.min(pageCount, Math.max(1, Number.isFinite(requested) ? requested : 1));
+  function href(category: string, pageNumber = 1) {
+    const search = new URLSearchParams();
+    if (category) search.set("category", category);
+    if (q) search.set("q", q);
+    if (min !== null) search.set("min", String(min));
+    if (max !== null) search.set("max", String(max));
+    if (pageNumber > 1) search.set("page", String(pageNumber));
+    const suffix = search.toString();
+    return suffix ? `/products?${suffix}` : "/products";
+  }
 
   return (
     <main className="min-h-screen bg-white text-neutral-950">
-
       <section className="mx-auto max-w-7xl px-6 py-12">
-        <p className="text-sm uppercase tracking-[0.3em] text-neutral-500">
-          Collection
-        </p>
-
+        <p className="text-sm uppercase tracking-[0.3em] text-neutral-500">Collection</p>
         <h1 className="mt-3 text-5xl font-light">{active.label}</h1>
-
-        <p className="mt-4 text-neutral-500">
-          {products.length} available works
-        </p>
-
-        <div className="mt-8 flex flex-wrap gap-3 border-b border-neutral-200 pb-8">
-          {categories.map((item) => {
-            const selected = item.value === active.value;
-
-            return (
-              <Link
-                key={item.label}
-                href={
-                  item.value
-                    ? `/products?category=${item.value}`
-                    : "/products"
-                }
-                className={
-                  selected
-                    ? "border border-black bg-black px-5 py-2 text-sm uppercase tracking-wide text-white"
-                    : "border border-neutral-300 px-5 py-2 text-sm uppercase tracking-wide hover:border-black"
-                }
-              >
-                {item.label}
-              </Link>
-            );
-          })}
-        </div>
-
-        <div className="mt-10">
-          {products.length ? (
-            <ProductGrid products={products} />
-          ) : (
-            <p className="py-20 text-center text-neutral-500">
-              No works found in this category.
-            </p>
+        <div className="mt-8">
+          <CatalogSearch key={href(active.value)} query={q} category={active.value}
+            min={min === null ? "" : String(min)} max={max === null ? "" : String(max)} filters />
+          {(q || min !== null || max !== null || active.value) && (
+            <Link className="mt-3 inline-block text-sm underline text-neutral-600" href="/products">Clear all filters</Link>
           )}
         </div>
+        <div className="mt-6 flex flex-wrap gap-3 border-b border-neutral-200 pb-6">
+          {categories.map(item => (
+            <Link key={item.value} href={href(item.value)} aria-current={item.value === active.value ? "page" : undefined}
+              className={item.value === active.value
+                ? "border border-black bg-black px-5 py-2 text-sm uppercase tracking-wide text-white"
+                : "border border-neutral-300 px-5 py-2 text-sm uppercase tracking-wide hover:border-black"}>
+              {item.label}
+            </Link>
+          ))}
+        </div>
+        {!all ? (
+          <p className="mt-10 py-10 text-center text-neutral-600">The collection is temporarily unavailable. Please try again shortly.</p>
+        ) : invalidRange ? (
+          <p className="mt-10 text-neutral-600">Minimum price must not exceed maximum price.</p>
+        ) : (
+          <>
+            <p className="mt-6 text-sm text-neutral-500">{products.length} available works{q ? ` matching “${q}”` : ""}</p>
+            <div className="mt-8">
+              {products.length ? <ProductGrid products={products.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)} /> :
+                <p className="py-20 text-center text-neutral-500">No works match your search. Try another keyword or remove a filter.</p>}
+            </div>
+            {pageCount > 1 && (
+              <nav aria-label="Collection pages" className="mt-12 flex items-center justify-center gap-5">
+                {page > 1 ? <Link className="border px-4 py-2" href={href(active.value, page - 1)}>Previous</Link> :
+                  <span className="text-neutral-400">Previous</span>}
+                <span className="text-sm text-neutral-600">Page {page} of {pageCount}</span>
+                {page < pageCount ? <Link className="border px-4 py-2" href={href(active.value, page + 1)}>Next</Link> :
+                  <span className="text-neutral-400">Next</span>}
+              </nav>
+            )}
+          </>
+        )}
       </section>
     </main>
   );
