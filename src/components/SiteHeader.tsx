@@ -9,6 +9,7 @@ const links = [
   { label: "Prints", href: "/products?category=prints" },
   { label: "Photography", href: "/products?category=photography" },
   { label: "All Works", href: "/products" },
+  { label: "Find Artwork", href: "/find" },
   { label: "About", href: "/about" },
   { label: "Contact", href: "/contact" },
 ];
@@ -27,7 +28,7 @@ export default function SiteHeader() {
           POYKEE
         </Link>
 
-        <nav className="hidden items-center gap-6 text-xs uppercase tracking-[0.12em] text-neutral-600 lg:flex">
+        <nav className="hidden items-center gap-4 text-xs uppercase tracking-[0.09em] text-neutral-600 lg:flex">
           {links.map((link) => (
             <Link
               key={link.href}
