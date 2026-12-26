@@ -1,3 +1,4 @@
+import "server-only";
 import { createClient } from "@supabase/supabase-js";
 import { cache } from "react";
 import { getProducts, type Product } from "./products";

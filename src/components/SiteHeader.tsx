@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { TradeSelectionLink } from "./TradeSelection";
 
 const links = [
   { label: "Paintings", href: "/products?category=paintings" },
@@ -18,17 +19,17 @@ export default function SiteHeader() {
   const [open, setOpen] = useState(false);
 
   return (
-    <header className="relative z-50 border-b border-neutral-200 bg-white">
-      <div className="mx-auto flex max-w-7xl items-center justify-between px-6 py-6">
+    <header className="relative z-50 border-b border-neutral-200 bg-white text-neutral-950" onKeyDown={event => { if (event.key === "Escape") setOpen(false); }}>
+      <div className="mx-auto flex max-w-7xl items-center justify-between gap-2 px-4 py-3 sm:px-6 sm:py-5">
         <Link
           href="/"
           onClick={() => setOpen(false)}
-          className="text-2xl font-semibold tracking-[0.25em]"
+          className="shrink-0 text-xl font-semibold tracking-[0.18em] sm:text-2xl sm:tracking-[0.25em]"
         >
           POYKEE
         </Link>
 
-        <nav className="hidden items-center gap-4 text-xs uppercase tracking-[0.09em] text-neutral-600 lg:flex">
+        <nav className="hidden items-center gap-4 text-xs uppercase tracking-[0.09em] text-neutral-600 xl:flex">
           {links.map((link) => (
             <Link
               key={link.href}
@@ -38,14 +39,18 @@ export default function SiteHeader() {
               {link.label}
             </Link>
           ))}
+          <TradeSelectionLink className="rounded border border-[#344d40] px-3 py-2 text-[#344d40] hover:bg-[#e6ebe4]" label="Trade" />
         </nav>
 
+        <div className="flex items-center gap-2 xl:hidden">
+          <Link href="/find" onClick={() => setOpen(false)} className="inline-flex min-h-11 items-center rounded border border-[#344d40] px-2.5 text-xs font-medium text-[#344d40]">Find art</Link>
         <button
           type="button"
           onClick={() => setOpen(!open)}
           aria-expanded={open}
+          aria-controls="mobile-menu"
           aria-label={open ? "Close menu" : "Open menu"}
-          className="flex items-center gap-3 text-xs uppercase tracking-[0.18em] lg:hidden"
+          className="flex min-h-11 items-center gap-2 px-1 text-xs uppercase tracking-wide"
         >
           {open ? "Close" : "Menu"}
 
@@ -62,10 +67,11 @@ export default function SiteHeader() {
             />
           </span>
         </button>
+        </div>
       </div>
 
       {open && (
-        <div className="absolute left-0 right-0 top-full border-t border-neutral-100 bg-white shadow-lg lg:hidden">
+        <div id="mobile-menu" className="absolute left-0 right-0 top-full max-h-[calc(100dvh-72px)] overflow-y-auto border-t border-neutral-100 bg-white shadow-lg xl:hidden">
           <nav className="mx-auto flex max-w-7xl flex-col px-6 py-4">
             {links.map((link) => (
               <Link
@@ -77,10 +83,11 @@ export default function SiteHeader() {
                 {link.label}
               </Link>
             ))}
+            <TradeSelectionLink label="Trade & selection" onClick={() => setOpen(false)} className="min-h-12 py-4 text-sm font-medium uppercase tracking-wide text-[#344d40]" />
           </nav>
 
           <div className="border-t border-neutral-100 px-6 py-5">
-            <div className="mx-auto flex max-w-7xl gap-6 text-xs uppercase tracking-[0.15em] text-neutral-500">
+            <div className="mx-auto flex max-w-7xl flex-wrap gap-5 text-xs uppercase tracking-[0.15em] text-neutral-500">
               <a
                 href="https://www.instagram.com/poykee_antiques/"
                 target="_blank"

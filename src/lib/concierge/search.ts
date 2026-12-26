@@ -31,7 +31,7 @@ function includes(haystack: string, phrase: string) {
 function removePhrase(text: string, phrase: string) {
   return (" " + text + " ").replaceAll(" " + phrase + " ", " ").trim();
 }
-const budgetPattern = /\b(?:under|below|up to|at most|max(?:imum)?\s*(?:of)?|less than|moins de|en dessous de|jusqu['’]?a|budget(?:\s+(?:of|de))?)\s*[:=]?\s*(?:usd\s*|\$\s*)?(\d+(?:\.\d{1,2})?)\s*(?:usd|us dollars?|dollars?|\$)?/gi;
+const budgetPattern = /\b(?:under|below|up to|at most|sous|max(?:imum)?\s*(?:of)?|less than|moins de|en dessous de|jusqu['’]?a|budget(?:\s+(?:of|de))?)\s*[:=]?\s*(?:usd\s*|\$\s*)?(\d+(?:\.\d{1,2})?)\s*(?:usd|us dollars?|dollars?|\$)?/gi;
 const usdPattern = /(?:\$\s*(\d+(?:\.\d{1,2})?)|(\d+(?:\.\d{1,2})?)\s*(?:usd|us dollars?|dollars?))/gi;
 
 export type Criteria = {
@@ -60,7 +60,7 @@ export function parseCriteria(rawQuery: string, type = "", max = ""): Criteria {
     if (budgets.length > 1) issue = "Please enter one maximum budget.";
     if (budgets.length === 1) {
       maxPrice = Number(budgets[0][1]);
-      exclusive = /under|below|less than|moins de|en dessous de/.test(budgets[0][0]);
+      exclusive = /under|below|less than|moins de|en dessous de|sous/.test(budgets[0][0]);
       text = text.replace(budgetPattern, " ");
     } else {
       const prices = [...text.matchAll(usdPattern)];
@@ -150,4 +150,32 @@ export function searchArtworks(products: Product[], criteria: Criteria): Product
     return [{ product, score }];
   }).sort((a,b) => b.score - a.score || a.product.name.localeCompare(b.product.name) || a.product.id.localeCompare(b.product.id))
     .map(item => item.product);
+}
+
+// A follow-up updates only the criteria explicitly mentioned. Other criteria
+// remain in effect until the visitor starts a new search.
+export const MAX_FOLLOW_UPS = 4;
+export function refineCriteria(previous: Criteria, message: string): Criteria {
+  if (previous.issue) return previous;
+  const clean = message.trim().slice(0, 160);
+  const text = clean.replace(/^(?:(?:only|just|actually|rather|instead|what about|how about|seulement|uniquement|plut[oô]t|et si|finalement)\s+)+/i, "");
+  const next = parseCriteria(text);
+  if (next.issue) return { ...previous, issue: next.issue };
+  if (!next.artType && !next.subjects.length && !next.terms.length && next.maxPrice === null) {
+    return { ...previous, issue: "Add a subject, artwork type or maximum price, or start a new search." };
+  }
+  // Questions/unsupported open-ended requests should be handled by a human,
+  // rather than falsely searching for the words "shipping" or "discount".
+  if (/\b(?:shipping|delivery|condition|authenticity|discount|availability|dimensions?|livraison|etat|authenticite|remise|disponibilite)\b/.test(normalize(clean))) {
+    return { ...previous, issue: "For condition, dimensions, shipping, availability, authenticity or trade offers, please contact Poykee. I can refine your catalog search by subject, type or budget." };
+  }
+  return {
+    query: previous.query,
+    artType: next.artType || previous.artType,
+    subjects: [...new Set([...previous.subjects, ...next.subjects])],
+    terms: [...new Set([...previous.terms, ...next.terms])],
+    maxPrice: next.maxPrice !== null ? next.maxPrice : previous.maxPrice,
+    exclusive: next.maxPrice !== null ? next.exclusive : previous.exclusive,
+    issue: null,
+  };
 }

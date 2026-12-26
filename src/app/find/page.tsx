@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { getLiveProducts } from "@/lib/catalog";
-import { artTypes, parseCriteria, searchArtworks } from "@/lib/concierge/search";
+import { artTypes, parseCriteria, refineCriteria, MAX_FOLLOW_UPS, searchArtworks } from "@/lib/concierge/search";
+
+import { SelectArtwork, TradeSelectionLink } from "@/components/TradeSelection";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
@@ -11,7 +13,7 @@ export const metadata: Metadata = {
   robots: { index: false, follow: true },
 };
 
-type Params = { q?: string | string[]; type?: string | string[]; max?: string | string[]; page?: string | string[] };
+type Params = { q?: string | string[]; type?: string | string[]; max?: string | string[]; page?: string | string[]; refine?: string | string[] };
 const value = (input: string | string[] | undefined) => typeof input === "string" ? input : "";
 const PAGE_SIZE = 12;
 const examples = ["Religious paintings under $400", "French portraits under $250", "Nude drawings", "Seascapes"];
@@ -22,8 +24,12 @@ export default async function FindPage({ searchParams }: { searchParams: Promise
   const q = value(params.q).slice(0, 240);
   const type = value(params.type).slice(0, 30);
   const max = value(params.max).slice(0, 20);
-  const criteria = parseCriteria(q, type, max);
-  const searched = Boolean(q.trim() || type || max.trim());
+  const baseCriteria = parseCriteria(q, type, max);
+  const followUps = (typeof params.refine === "string" ? [params.refine] : params.refine ?? [])
+    .filter(message => typeof message === "string" && message.trim())
+    .slice(0, MAX_FOLLOW_UPS).map(message => message.trim().slice(0, 160));
+  const criteria = followUps.reduce(refineCriteria, baseCriteria);
+  const searched = Boolean(q.trim() || type || max.trim() || followUps.length);
   const hasCriteria = Boolean(criteria.artType || criteria.subjects.length || criteria.terms.length || criteria.maxPrice !== null);
   // Do not load the catalog for invalid or empty searches. Never substitute a stale CSV.
   const catalog = searched && hasCriteria && !criteria.issue ? await getLiveProducts().catch(() => null) : [];
@@ -32,50 +38,59 @@ export default async function FindPage({ searchParams }: { searchParams: Promise
   const page = Math.max(1, Math.min(pages || 1, Math.floor(Number(value(params.page))) || 1));
   const results = matches.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
   const typeLabel = artTypes.find(item => item.value === criteria.artType)?.label;
-  const request = [q, typeLabel, max ? "Maximum USD " + max : ""].filter(Boolean).join(" · ");
+  const request = [q, type ? "Type: " + type : "", max ? "Initial maximum USD " + max : "", ...followUps.map(f => "Refinement: " + f)].filter(Boolean).join(" · ");
   const contact = "/contact?" + new URLSearchParams({ request }).toString();
   function pageLink(number: number) {
-    return "/find?" + new URLSearchParams({ q, type, max, page: String(number) }).toString();
+    const query = new URLSearchParams({ q, type, max, page: String(number) });
+    followUps.forEach(message => query.append("refine", message));
+    return "/find?" + query.toString();
   }
 
   return (
     <main className="min-h-screen bg-[#f8f7f4] text-neutral-950">
       <section className="border-b border-[#cdd7cc] bg-[#e6ebe4]">
-        <div className="mx-auto max-w-5xl px-6 py-12 md:py-16">
+        <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6 md:py-16">
           <p className="text-xs font-medium uppercase tracking-[0.22em] text-[#496254]">Poykee · Personal art finder</p>
-          <h1 className="mt-4 text-4xl font-light tracking-tight md:text-6xl">Find me an artwork</h1>
+          <h1 className="mt-4 text-3xl font-light tracking-tight sm:text-4xl md:text-6xl">Find me an artwork</h1>
           <p className="mt-4 max-w-2xl text-base leading-7 text-neutral-700 md:text-lg">
             Tell us what you are looking for. Explore matching works from our online collection, whether you collect, decorate or buy for your shop.
           </p>
-          <form method="get" action="/find" className="mt-8 rounded-lg border border-[#c6d2c7] bg-white p-5 shadow-sm md:p-7">
+          <form method="get" action="/find" className="mt-6 rounded-lg border border-[#c6d2c7] bg-white p-4 shadow-sm sm:p-5 md:p-7">
             <label htmlFor="finder-query" className="block text-sm font-medium">Describe your search (English or French)</label>
             <textarea id="finder-query" name="q" defaultValue={q} maxLength={240} rows={2}
               placeholder="e.g. Religious paintings under $400"
               className="mt-2 min-h-20 w-full resize-y rounded border border-neutral-300 bg-white p-3 text-base focus:border-[#496254] focus:outline-none focus:ring-2 focus:ring-[#c6d2c7]" />
-            <div className="mt-4 grid gap-4 md:grid-cols-[1fr_1fr_auto] md:items-end">
-              <div>
+            <div className="mt-4 grid min-w-0 gap-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] lg:items-end">
+              <div className="min-w-0">
                 <label htmlFor="finder-type" className="block text-sm font-medium">Artwork type</label>
-                <select id="finder-type" name="type" defaultValue={type} className="mt-2 h-12 w-full rounded border border-neutral-300 bg-white px-3">
+                <select id="finder-type" name="type" defaultValue={type} className="mt-2 h-12 min-w-0 w-full rounded border border-neutral-300 bg-white px-3 text-base">
                   <option value="">Any / detect from search</option>
                   {artTypes.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}
                 </select>
               </div>
-              <div>
+              <div className="min-w-0">
                 <label htmlFor="finder-budget" className="block text-sm font-medium">Maximum price (USD)</label>
-                <input id="finder-budget" type="number" name="max" min="0.01" step="0.01" defaultValue={max} placeholder="Optional" className="mt-2 h-12 w-full rounded border border-neutral-300 px-3" />
+                <input id="finder-budget" type="number" name="max" min="0.01" step="0.01" defaultValue={max} placeholder="Optional" className="mt-2 h-12 min-w-0 w-full rounded border border-neutral-300 px-3 text-base" />
               </div>
-              <button className="h-12 rounded bg-[#344d40] px-7 font-medium text-white transition hover:bg-[#263d30]" type="submit">Find artworks</button>
+              <button className="h-12 w-full rounded bg-[#344d40] sm:col-span-2 lg:col-span-1 px-7 font-medium text-white transition hover:bg-[#263d30]" type="submit">Find artworks</button>
             </div>
           </form>
           <div className="mt-5 flex flex-wrap items-center gap-2 text-sm">
             <span className="mr-1 text-neutral-600">Try:</span>
             {examples.map(example => <Link key={example} href={"/find?" + new URLSearchParams({ q: example }).toString()}
-              className="rounded-full border border-[#aebfb0] bg-white/60 px-3 py-1.5 hover:bg-white">{example}</Link>)}
+              className="rounded-full border border-[#aebfb0] bg-white/60 inline-flex min-h-11 items-center px-3 py-2 hover:bg-white">{example}</Link>)}
           </div>
         </div>
       </section>
 
-      {searched && <section className="mx-auto max-w-7xl px-6 py-10" aria-live="polite">
+      {searched && <section className="mx-auto max-w-7xl min-w-0 px-4 py-8 sm:px-6 md:py-10" id="search-results" aria-live="polite">
+        {followUps.length > 0 && <div className="mb-6 space-y-2 rounded-lg border border-[#c6d2c7] bg-white p-4">
+          <p className="text-sm font-medium text-[#344d40]">Your search conversation</p>
+          <p className="break-words text-sm leading-6 text-neutral-700">{q || [typeLabel, max && "Maximum USD " + max].filter(Boolean).join(" · ") || "Catalog search"}</p>
+          {followUps.map((message, index) => <div key={index} className="ml-4 rounded bg-[#e6ebe4] px-3 py-2 text-sm break-words">{message}</div>)}
+          <Link href={"/find?" + (() => { const p = new URLSearchParams({q,type,max}); followUps.slice(0,-1).forEach(m => p.append("refine",m)); return p.toString(); })()} className="inline-flex min-h-11 items-center text-sm underline">Undo last refinement</Link>
+        </div>}
+        {criteria.issue && followUps.length > 0 && <Link href={contact} className="mb-3 inline-flex min-h-11 items-center text-sm underline">Ask Poykee directly</Link>}
         {criteria.issue || !hasCriteria ? (
           <div className="rounded border border-[#d8c7a4] bg-[#fffcf4] p-5 text-sm leading-6" role="status">{criteria.issue || "Add a subject, artwork type or budget to search."}</div>
         ) : catalog === null ? (
@@ -86,29 +101,43 @@ export default async function FindPage({ searchParams }: { searchParams: Promise
           </div>
         ) : <>
           <div className="flex flex-wrap items-end justify-between gap-4">
-            <div>
+            <div className="min-w-0 max-w-full">
               <h2 className="text-2xl font-light">{matches.length} {matches.length === 1 ? "catalog match" : "catalog matches"}</h2>
               <div className="mt-3 flex flex-wrap gap-2 text-sm">
                 {[typeLabel, ...criteria.subjects, ...criteria.terms, criteria.maxPrice !== null ? (criteria.exclusive ? "Under " : "Up to ") + dollars.format(criteria.maxPrice) : null].filter(Boolean).map((criterion, i) =>
-                  <span className="rounded bg-[#e6ebe4] px-3 py-1" key={i}>{criterion}</span>)}
+                  <span className="max-w-full break-words rounded bg-[#e6ebe4] px-3 py-1" key={i}>{criterion}</span>)}
               </div>
             </div>
             <Link href="/find" className="text-sm underline">Clear search</Link>
           </div>
+          {followUps.length < MAX_FOLLOW_UPS ? <form action="/find#search-results" method="get" className="mt-6 rounded-lg border border-[#c6d2c7] bg-white p-4">
+            <input type="hidden" name="q" value={q} /><input type="hidden" name="type" value={type} /><input type="hidden" name="max" value={max} />
+            {followUps.map((message,index) => <input key={index} type="hidden" name="refine" value={message} />)}
+            <label htmlFor="finder-refinement" className="block text-sm font-medium">Refine your search</label>
+            <div className="mt-2 flex flex-col gap-2 sm:flex-row">
+              <input id="finder-refinement" name="refine" required maxLength={160} placeholder="e.g. Only drawings, or under $200" className="min-h-12 min-w-0 flex-1 rounded border border-neutral-300 px-3 text-base" />
+              <button type="submit" className="min-h-12 rounded bg-[#344d40] px-5 font-medium text-white">Refine</button>
+            </div>
+            <p className="mt-2 text-xs leading-5 text-neutral-600">Change the type or budget, or add a subject. Other criteria remain active. Start a new search to reset them.</p>
+          </form> : <p className="mt-4 text-sm text-neutral-600">You can start a new search to reset the conversation.</p>}
+          <div className="mt-4 flex flex-wrap items-center gap-3">
+            <TradeSelectionLink request={request} label="Review my artwork selection" className="inline-flex min-h-11 items-center rounded border border-[#344d40] px-4 text-sm font-medium" />
+          </div>
           <p className="mt-4 max-w-3xl text-sm leading-6 text-neutral-600">These are matches from our published catalog, not a confirmed physical stock check. Prices are listed in USD before shipping. Please enquire to confirm availability, dimensions, condition and price.</p>
           {results.length ? <>
-            <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            <div className="mt-6 grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-3 xl:grid-cols-4">
               {results.map(product => (
-                <article className="flex flex-col overflow-hidden rounded-lg border border-neutral-200 bg-white" key={product.id}>
+                <article className="flex min-w-0 flex-col overflow-hidden rounded-lg border border-neutral-200 bg-white" key={product.id}>
                   <div className="relative aspect-[4/5] bg-[#eeece7]">
-                    <Image src={product.imageUrls[0]} alt={product.name} fill sizes="(max-width: 640px) 95vw, (max-width: 1024px) 45vw, 25vw" className="object-contain p-3" />
+                    <Image src={product.imageUrls[0]} alt={product.name} fill sizes="(max-width: 767px) 45vw, (max-width: 1279px) 30vw, 25vw" className="object-contain p-3" />
                   </div>
-                  <div className="flex flex-1 flex-col p-4">
-                    <h3 className="text-sm font-medium leading-6">{product.name}</h3>
+                  <div className="flex min-w-0 flex-1 flex-col p-3 sm:p-4">
+                    <h3 className="break-words text-sm font-medium leading-5 sm:leading-6">{product.name}</h3>
                     <p className="mt-2 text-lg">{product.price > 0 ? dollars.format(product.price) : "Price on request"}</p>
-                    <div className="mt-auto pt-5">
-                      <Link href={"/contact?" + new URLSearchParams({ artwork: product.name.slice(0, 240) + " (ref: " + (product.sku || product.slug).slice(0, 120) + ")", request: request.slice(0, 320) }).toString()} className="block rounded bg-[#344d40] px-3 py-3 text-center text-sm font-medium text-white hover:bg-[#263d30]">Ask about this artwork</Link>
-                      <Link href={"/products/" + encodeURIComponent(product.slug)} className="mt-3 block text-center text-sm underline">View catalog details</Link>
+                    <div className="mt-auto space-y-2 pt-4">
+                      <SelectArtwork id={product.id} />
+                      <Link href={"/contact?" + new URLSearchParams({ artwork: product.name.slice(0, 240) + " (ref: " + (product.sku || product.slug).slice(0, 120) + ")", request: request.slice(0, 320) }).toString()} className="flex min-h-11 items-center justify-center rounded bg-[#344d40] px-2 py-2.5 text-center text-sm font-medium text-white hover:bg-[#263d30]">Ask about this artwork</Link>
+                      <Link href={"/products/" + encodeURIComponent(product.slug)} className="flex min-h-11 items-center justify-center text-center text-sm underline">View catalog details</Link>
                     </div>
                   </div>
                 </article>
@@ -124,9 +153,10 @@ export default async function FindPage({ searchParams }: { searchParams: Promise
             <p className="mt-3 text-neutral-600">We may have additional works that are not yet online. Send us your request or try fewer criteria.</p>
           </div>}
         </>}
-        {catalog !== null && !criteria.issue && hasCriteria && <div className="mt-10 flex flex-col items-start justify-between gap-4 rounded-lg border border-[#c6d2c7] bg-[#e6ebe4] p-6 md:flex-row md:items-center">
-          <div><h3 className="font-medium">Looking for more, or buying for a shop?</h3><p className="mt-1 text-sm text-neutral-700">Tell us what you need and we can prepare a selection for you.</p></div>
+        {catalog !== null && !criteria.issue && hasCriteria && <div className="mt-10 flex flex-col items-start justify-between gap-4 rounded-lg border border-[#c6d2c7] bg-[#e6ebe4] p-6 md:flex-row md:flex-wrap md:items-center">
+          <div className="min-w-0"><h3 className="font-medium">Looking for more, or buying for a shop?</h3><p className="mt-1 text-sm text-neutral-700">Tell us what you need and we can prepare a selection for you.</p></div>
           <Link href={contact} className="shrink-0 rounded border border-[#344d40] px-5 py-3 text-sm font-medium hover:bg-white">Send my request</Link>
+          <TradeSelectionLink request={request} label="Request a trade quote" className="inline-flex min-h-11 items-center rounded bg-[#344d40] px-5 py-3 text-sm font-medium text-white" />
         </div>}
       </section>}
     </main>

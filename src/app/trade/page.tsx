@@ -1,0 +1,65 @@
+import type { Metadata } from "next";
+import Image from "next/image";
+import Link from "next/link";
+import { getLiveProducts } from "@/lib/catalog";
+import { selectionIds, selectedCatalogWorks } from "@/lib/concierge/trade";
+import { RemoveArtwork, RestoreSelection } from "@/components/TradeSelection";
+import TradeRequestForm from "@/components/TradeRequestForm";
+
+export const metadata: Metadata = { title: "Trade & artwork selection", description: "Source antique and vintage artwork for your business. Prepare a curated selection and request a trade quote from Poykee.", robots: { index: false, follow: true } };
+export const dynamic = "force-dynamic";
+const dollars = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
+
+export default async function TradePage({ searchParams }: { searchParams: Promise<{ item?: string | string[]; request?: string | string[] }> }) {
+  const params = await searchParams;
+  const ids = selectionIds(typeof params.item === "string" ? [params.item] : (params.item ?? []));
+  const request = typeof params.request === "string" ? params.request.slice(0, 500) : "";
+  const catalog = ids.length ? await getLiveProducts().catch(() => null) : [];
+  const works = catalog ? selectedCatalogWorks(catalog, ids) : [];
+  const unavailable = ids.length - works.length;
+  const publicWorks = works.map(work => ({ id: work.id, name: work.name, reference: work.sku || work.slug, slug: work.slug, price: work.price }));
+  const total = works.reduce((sum, work) => sum + Math.max(0, work.price), 0);
+  return <main className="min-h-screen bg-[#f8f7f4] text-neutral-950">
+    <section className="border-b border-[#c6d2c7] bg-[#e6ebe4]">
+      <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 md:py-16">
+        <p className="text-xs font-medium uppercase tracking-[0.22em] text-[#496254]">Poykee · Trade enquiries</p>
+        <h1 className="mt-3 text-3xl font-light tracking-tight sm:text-5xl">Art for your business</h1>
+        <p className="mt-4 max-w-2xl text-base leading-7 text-neutral-700">For antique dealers, vintage shops, galleries and interior designers. Select works you love or tell us what you need, and request a personalised quote.</p>
+        <Link href="/find" className="mt-5 inline-flex min-h-11 items-center rounded bg-[#344d40] px-5 py-3 text-sm font-medium text-white">Explore the collection</Link>
+      </div>
+    </section>
+    <section className="mx-auto grid max-w-7xl min-w-0 gap-6 px-4 py-8 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] lg:gap-10 lg:py-12">
+      <div className="min-w-0">
+        <h2 className="text-2xl font-light">Your selection {works.length ? "(" + works.length + ")" : ""}</h2>
+        <p className="mt-2 text-sm leading-6 text-neutral-600">A selection is not a reservation or order. Physical availability is always subject to confirmation.</p>
+        {catalog === null ? <p role="status" className="mt-4 rounded border border-neutral-200 bg-white p-4">The catalog is temporarily unavailable. Please try again to verify your selection.</p> : unavailable > 0 && <p role="status" className="mt-4 rounded border border-[#d8c7a4] bg-[#fffcf4] p-4 text-sm">{unavailable} selected work(s) are no longer listed or available in the online catalog. They have been excluded from the quote request.</p>}
+        <div className="mt-4 space-y-3">
+          {works.map(work => <article key={work.id} className="flex min-w-0 gap-3 rounded-lg border border-neutral-200 bg-white p-3">
+            <div className="relative h-24 w-20 shrink-0 overflow-hidden rounded bg-[#eeece7] sm:w-24">
+              <Image src={work.imageUrls[0]} alt={work.name} fill sizes="96px" className="object-contain" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <Link href={"/products/" + encodeURIComponent(work.slug)} className="block break-words text-sm font-medium leading-5 underline">{work.name}</Link>
+              <p className="mt-2 text-sm">{work.price > 0 ? dollars.format(work.price) : "Price on request"}</p>
+              <RemoveArtwork id={work.id} current={ids} request={request} />
+            </div>
+          </article>)}
+        </div>
+        {!works.length && catalog !== null && <div className="mt-4 rounded-lg border border-neutral-200 bg-white p-5 text-sm text-neutral-600">No selected works yet. You can still tell us about the artworks you want.</div>}
+        {works.length > 0 && <div className="mt-4 rounded-lg bg-[#e6ebe4] p-4">
+          <p className="text-sm text-neutral-600">{works.some(work => !(work.price > 0)) ? "Subtotal of priced works" : "Current listed-price subtotal"} (USD)</p>
+          <p className="mt-1 text-2xl font-medium">{dollars.format(total)}</p>
+          <p className="mt-2 text-xs leading-5 text-neutral-600">Not a trade quote. Final prices and shipping are confirmed separately.</p>
+        </div>}
+        <div className="mt-5 flex flex-wrap gap-3">
+          <RestoreSelection request={request} current={ids} />
+          <Link href="/find" className="inline-flex min-h-11 items-center text-sm font-medium underline">Find more artworks</Link>
+        </div>
+      </div>
+      <div className="min-w-0">
+        <h2 className="text-2xl font-light">Request a trade quote</h2>
+        <div className="mt-4"><TradeRequestForm key={ids.join(",")+request} works={publicWorks} request={request} blocked={catalog === null} /></div>
+      </div>
+    </section>
+  </main>;
+}

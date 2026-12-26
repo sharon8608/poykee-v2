@@ -3,8 +3,8 @@ import Link from "next/link";
 export default function SiteFooter() {
   return (
     <footer className="mt-auto border-t border-neutral-200 bg-neutral-50">
-      <div className="mx-auto grid max-w-7xl gap-10 px-6 py-12 md:grid-cols-4">
-        <div>
+      <div className="mx-auto grid max-w-7xl grid-cols-2 gap-6 px-4 py-10 sm:px-6 md:gap-8 lg:grid-cols-4">
+        <div className="col-span-2 lg:col-span-1">
           <p className="text-xl font-semibold tracking-[0.25em]">POYKEE</p>
           <p className="mt-4 max-w-xs text-sm leading-6 text-neutral-600">
             Curated antique, vintage and original artworks for collectors
@@ -30,6 +30,8 @@ export default function SiteFooter() {
             Information
           </p>
           <div className="mt-4 flex flex-col gap-2 text-sm">
+            <Link href="/find">Find artwork</Link>
+            <Link href="/trade">Trade enquiries</Link>
             <Link href="/about">About Poykee</Link>
             <Link href="/contact">Contact</Link>
             <Link href="/shipping">Shipping & Returns</Link>

@@ -44,9 +44,9 @@ export default async function ProductsPage({ searchParams }: {
 
   return (
     <main className="min-h-screen bg-white text-neutral-950">
-      <section className="mx-auto max-w-7xl px-6 py-12">
+      <section className="mx-auto max-w-7xl px-4 py-8 sm:px-6 md:py-12">
         <p className="text-sm uppercase tracking-[0.3em] text-neutral-500">Collection</p>
-        <h1 className="mt-3 text-5xl font-light">{active.label}</h1>
+        <h1 className="mt-3 text-3xl font-light sm:text-5xl">{active.label}</h1>
         <div className="mt-8">
           <CatalogSearch key={href(active.value)} query={q} category={active.value}
             min={min === null ? "" : String(min)} max={max === null ? "" : String(max)} filters />
@@ -58,8 +58,8 @@ export default async function ProductsPage({ searchParams }: {
           {categories.map(item => (
             <Link key={item.value} href={href(item.value)} aria-current={item.value === active.value ? "page" : undefined}
               className={item.value === active.value
-                ? "border border-black bg-black px-5 py-2 text-sm uppercase tracking-wide text-white"
-                : "border border-neutral-300 px-5 py-2 text-sm uppercase tracking-wide hover:border-black"}>
+                ? "border border-black bg-black inline-flex min-h-11 items-center px-3 py-2 text-xs uppercase sm:px-5 sm:text-sm tracking-wide text-white"
+                : "border border-neutral-300 inline-flex min-h-11 items-center px-3 py-2 text-xs uppercase sm:px-5 sm:text-sm tracking-wide hover:border-black"}>
               {item.label}
             </Link>
           ))}
@@ -76,7 +76,7 @@ export default async function ProductsPage({ searchParams }: {
                 <p className="py-20 text-center text-neutral-500">No works match your search. Try another keyword or remove a filter.</p>}
             </div>
             {pageCount > 1 && (
-              <nav aria-label="Collection pages" className="mt-12 flex items-center justify-center gap-5">
+              <nav aria-label="Collection pages" className="mt-10 flex flex-wrap items-center justify-center gap-3">
                 {page > 1 ? <Link className="border px-4 py-2" href={href(active.value, page - 1)}>Previous</Link> :
                   <span className="text-neutral-400">Previous</span>}
                 <span className="text-sm text-neutral-600">Page {page} of {pageCount}</span>
