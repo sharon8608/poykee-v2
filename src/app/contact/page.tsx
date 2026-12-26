@@ -7,13 +7,16 @@ export const metadata: Metadata = {
 export default async function ContactPage({
   searchParams,
 }: {
-  searchParams: Promise<{ artwork?: string }>;
+  searchParams: Promise<{ artwork?: string | string[]; request?: string | string[] }>;
 }) {
-  const { artwork } = await searchParams;
+  const params = await searchParams;
+  const artwork = typeof params.artwork === "string" ? params.artwork.slice(0, 370) : "";
+  const request = typeof params.request === "string" ? params.request.slice(0, 320) : "";
 
   const subject = artwork
     ? `Question about: ${artwork}`
-    : "Poykee enquiry";
+    : request ? "Poykee artwork finder enquiry" : "Poykee enquiry";
+  const body = [artwork && "Artwork: " + artwork, request && "My search: " + request, "", "Hello Poykee,", "", "Could you please confirm availability and send me more details?"].join("\n");
 
   return (
     <main className="mx-auto max-w-4xl px-6 py-16 md:py-24">
@@ -39,8 +42,15 @@ export default async function ContactPage({
         </div>
       )}
 
+      {request && (
+        <div className="mt-5 border border-neutral-200 bg-neutral-50 p-5">
+          <p className="text-xs uppercase tracking-[0.2em] text-neutral-500">Your search</p>
+          <p className="mt-2 break-words">{request}</p>
+        </div>
+      )}
+
       <a
-        href={`mailto:poykeeart@gmail.com?subject=${encodeURIComponent(subject)}`}
+        href={`mailto:poykeeart@gmail.com?subject=${encodeURIComponent(subject)}${artwork || request ? "&body=" + encodeURIComponent(body) : ""}`}
         className="mt-10 inline-block bg-black px-8 py-4 text-sm uppercase tracking-[0.2em] text-white"
       >
         Email Poykee
