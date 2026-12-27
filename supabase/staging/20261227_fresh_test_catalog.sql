@@ -24,7 +24,8 @@ create table public.products (
   category text,
   inventory integer not null default 0 check (inventory>=0),
   published boolean not null default false,
-  sku text
+  sku text,
+  created_at timestamptz not null default now()
 );
 alter table public.products enable row level security;
 revoke all on public.products from public, anon, authenticated, service_role;

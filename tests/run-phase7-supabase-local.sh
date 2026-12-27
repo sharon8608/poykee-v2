@@ -45,3 +45,15 @@ select 'TEST-'||upper(id),id,'FR','available',now(),now(),now(),'synthetic API e
 notify pgrst, 'reload schema';
 SQL
 node --env-file="$WORK/local.env" "$ROOT/tests/phase7-supabase-api-smoke.mjs"
+
+if [[ "${POYKEE_RUN_BROWSER_TEST:-0}" == "1" ]]; then
+  psql "$DB_URL" -X -v ON_ERROR_STOP=1 <<'SQL'
+insert into public.products(id,slug,title,published,inventory,price,image_url,category)
+values ('ui-fixture-c','ui-fixture-c','Synthetic religious drawing',true,1,300,'https://i.ebayimg.com/fixture-only-c.jpg','Drawings'),
+       ('ui-fixture-d','ui-fixture-d','Synthetic landscape',true,1,100,'https://i.ebayimg.com/fixture-only-d.jpg','Paintings');
+insert into public.poykee_verified_stock(stock_ref,product_id,location,status,checked_at,first_verified_at,catalog_linked_at,evidence_ref)
+select 'TEST-'||upper(id),id,'FR','available',now(),now(),now(),'synthetic browser evidence'
+from public.products where id in ('ui-fixture-c','ui-fixture-d');
+SQL
+  node --env-file="$WORK/local.env" "$ROOT/tests/phase7-browser-smoke.mjs"
+fi

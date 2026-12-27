@@ -84,3 +84,16 @@ Its output must be checked before calling the Auth/REST tests passed. These
 tests do not run the Next.js browser checkout or actually invoke PayPal. Remote
 Vercel Preview stays locked for protected checkout until a separately approved
 staging database is available. Do not unlock it using either production URL.
+
+## Full browser verification on the free local stack
+The extended local Supabase workflow also installs the app from its checked-in
+lockfile and a separately pinned Playwright browser on a standard hosted runner.
+It uses no hosted project credentials. The browser permits only the local
+application and Auth/REST origins. The workflow tests private minimum setup,
+a rejected below-minimum quote, approved negotiated price, delivery charges,
+fixed payment total, synthetic bank instructions for a professional, another
+buyer's denial, a retail bank-payment denial, partial-payment rejection,
+full cleared-amount acknowledgement, and synthetic sold inventory. It checks
+horizontal fit on phone, tablet and desktop checkout sizes. PayPal credentials
+are deliberately absent, so provider capture is not exercised. No production
+deployment, emailing, real marketplace inventory updates or payment.
