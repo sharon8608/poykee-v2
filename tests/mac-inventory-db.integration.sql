@@ -8,11 +8,12 @@ end$$;
 create schema auth;
 create table auth.users(id uuid primary key);
 insert into auth.users values('11111111-1111-4111-8111-111111111111');
-create table public.products(id uuid primary key,title text,price numeric,published boolean,inventory integer);
+create table public.products(id uuid primary key,title text,price numeric,published boolean,inventory integer,sku text);
 create table public.product_metadata(product_id uuid primary key references public.products(id),storage_reference text,storage_country text);
 create table public.marketplace_listings(id uuid primary key default gen_random_uuid(),product_id uuid,provider text,account_id text,listing_id text,status text,quantity integer);
 grant select,insert,update on public.products,public.product_metadata,public.marketplace_listings to service_role;
-insert into public.products values('22222222-2222-4222-8222-222222222222','Synthetic work',250,true,1);
+insert into public.products values('22222222-2222-4222-8222-222222222222','Synthetic work',250,true,1,'LEGACY-SKU');
+insert into public.product_metadata values('22222222-2222-4222-8222-222222222222','LEGACY-SKU',null);
 \ir ../supabase/drafts/20261227_verified_stock_and_match_review.sql
 \ir ../supabase/drafts/20261227_mac_inventory_import.sql
 \ir ../supabase/drafts/20261227_bank_configuration_only.sql

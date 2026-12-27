@@ -50,3 +50,8 @@ test("metadata collision, no deletion from partial export and no recovery from o
  const plan=planImport(input({...row,"Référence":"FR-5","Emplacement":"FRANCE/A","Photo Mac":"FRANCE/A/1.jpg","ID Supabase":"","ID eBay":"","ID Etsy vérifié":""}),base({stocks:[existing]}));
  assert.equal(buildMatrix(base({stocks:[existing]}),plan,now).some(r=>r.ref==="IL-123"),true);
 });
+
+test("legacy SKU metadata with no physical country is not a physical reference",()=>{
+ const parsed=input(row);assert.equal(planImport(parsed,base({metadata:[{product_id:id,storage_reference:p.sku,storage_country:null}]})).counts.new,1);
+ assert.equal(planImport(parsed,base({metadata:[{product_id:id,storage_reference:"FR-OTHER",storage_country:null}]})).counts.review,1);
+});

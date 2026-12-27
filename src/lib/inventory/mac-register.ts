@@ -120,8 +120,16 @@ export function planImport(source:ReturnType<typeof parseMacRegister>,baseline:B
   const products=allBy(baseline.catalog,p=>p.id),stocks=allBy(baseline.stocks,s=>s.stock_ref),stockProducts=allBy(baseline.stocks,s=>s.product_id||"");
   const existingPhotos=allBy(baseline.stocks,s=>s.source_snapshot?.photoPath?.toLowerCase()||"");
   const existingObservations=allBy(baseline.stocks.flatMap(s=>(s.source_snapshot?.observations||[]).filter(o=>o.channel!=="poykee").map(o=>({ref:s.stock_ref,key:(o.channel==="etsy"?"etsy":"ebay")+":"+o.listingId}))),v=>v.key);
-  const metaRefs=allBy(baseline.metadata,m=>m.storage_reference?stable(m.storage_reference):"");
-  const metaProducts=allBy(baseline.metadata,m=>m.product_id);
+  // The live database's historic storage_reference was copied from SKU.
+  // Preserve it; it is not the permanent physical reference unless independently
+  // distinguished by a country or explicit permanent reference convention.
+  const physicalMetadata=baseline.metadata.filter(m=>{
+    const reference=m.storage_reference?.trim()||"";
+    if(!reference)return Boolean(m.storage_country?.trim());
+    return Boolean(m.storage_country?.trim())||/^(?:IL-|FR-|ETSY-)/i.test(reference)||!products.get(m.product_id)?.some(p=>p.sku===reference);
+  });
+  const metaRefs=allBy(physicalMetadata,m=>m.storage_reference?stable(m.storage_reference):"");
+  const metaProducts=allBy(physicalMetadata,m=>m.product_id);
   const existingListings=allBy(baseline.listings,l=>listingKey(l));
   const counts:Record<Action,number>={new:0,update:0,unchanged:0,stale:0,review:0};
   const rows=source.rows.map(r=>{

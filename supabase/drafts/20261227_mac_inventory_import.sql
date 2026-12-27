@@ -99,9 +99,10 @@ begin
     if exists(select 1 from public.poykee_verified_stock s where s.stock_ref<>ref and
         ((pid is not null and s.product_id=pid) or lower(s.source_snapshot->>'photoPath')=lower(src->>'photoPath')))
       or (state='available' and pid is not null and exists(select 1 from public.marketplace_listings l where l.product_id::text=pid and (l.status in ('sold','reserved') or l.quantity=0)))
-      or exists(select 1 from public.product_metadata m where
+      or exists(select 1 from public.product_metadata m join public.products p on p.id=m.product_id where
+        (m.storage_country is not null or m.storage_reference ~* '^(IL-|FR-|ETSY-)' or m.storage_reference is distinct from p.sku) and (
         (m.storage_reference is not null and upper(replace(m.storage_reference,' ','-'))=ref and m.product_id::text is distinct from pid)
-        or (m.product_id::text=pid and m.storage_reference is not null and upper(replace(m.storage_reference,' ','-'))<>ref)) then
+        or (m.product_id::text=pid and m.storage_reference is not null and upper(replace(m.storage_reference,' ','-'))<>ref))) then
       raise exception 'Physical identity collision';
     end if;
     for obs in select value from jsonb_array_elements(src->'observations') loop
