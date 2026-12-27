@@ -36,6 +36,9 @@ export default async function AdminPage({
             <p className="mt-2 text-neutral-500">Manage your products</p>
           </div>
           <div className="flex flex-wrap gap-4">
+            <Link href="/poykee-admin/listings" className="text-sm font-medium underline">Gestion multicanal</Link>
+            <Link href="/poykee-admin/payments" className="text-sm underline">Paiements</Link>
+            <Link href="/poykee-admin/integrations" className="text-sm underline">Integrations</Link>
             <Link href="/poykee-admin/trade" className="text-sm underline">Trade enquiries</Link>
             <Link href="/" className="text-sm underline">View website</Link>
           </div>

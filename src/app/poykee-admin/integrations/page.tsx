@@ -54,7 +54,8 @@ export default async function IntegrationsPage() {
 
       <div className="mt-6 max-w-xl rounded-xl border bg-white p-6">
         <h2 className="mb-2 text-2xl">eBay</h2>
-        <p>Awaiting developer approval</p>
+        <p>Seller Hub report imports and cross-channel review. No developer API or automatic eBay writes.</p>
+        <a href="/poykee-admin/listings" className="mt-4 inline-flex min-h-11 items-center rounded border border-neutral-800 px-4 text-sm font-medium">Open multichannel workspace</a>
       </div>
 
       <a href="/poykee-admin" className="mt-8 inline-block underline">
