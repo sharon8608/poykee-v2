@@ -1,0 +1,30 @@
+name: Phase 7 local Supabase Auth and REST
+on:
+  push:
+    branches: [phase7-preview]
+    paths:
+      - ".github/workflows/phase7-local-supabase.yml"
+      - "tests/run-phase7-supabase-local.sh"
+      - "tests/phase7-supabase-api-smoke.mjs"
+      - "supabase/drafts/**"
+      - "supabase/staging/**"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  local-supabase:
+    if: github.ref == 'refs/heads/phase7-preview'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: supabase/setup-cli@v1
+        with:
+          version: "3.8.0"
+      - name: Start isolated local Supabase and verify real Auth and REST
+        run: bash tests/run-phase7-supabase-local.sh

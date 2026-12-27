@@ -67,3 +67,20 @@ verified. Never promote to production as part of staging setup.
 All credentials must be entered directly in approved service settings and
 never included in this repository, chat, logs or documents. A successful
 Preview build alone does not mean the database or checkout is functional.
+
+## Free-plan limit: local-only fallback
+If the hosted allocation is unavailable (Poykee and Veriso use the two existing
+projects), leave both projects untouched. Do not upgrade or reuse either project.
+The separate local Supabase Auth/REST workflow uses a new temporary CLI directory,
+loopback-only Docker network and synthetic users, applies the same SQL drafts,
+and stops/removes only the disposable instance on exit. No hosted project or
+cloud keys are required. The official CLI and Docker must already be available
+for a manual test, with PostgreSQL client and Node 22+:
+```bash
+bash tests/run-phase7-supabase-local.sh
+```
+GitHub Actions runs the equivalent in a standard hosted runner on phase7-preview.
+Its output must be checked before calling the Auth/REST tests passed. These
+tests do not run the Next.js browser checkout or actually invoke PayPal. Remote
+Vercel Preview stays locked for protected checkout until a separately approved
+staging database is available. Do not unlock it using either production URL.
