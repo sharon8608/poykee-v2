@@ -20,9 +20,9 @@ export default async function OfferPage({params}:{params:Promise<{id:string}>}){
   const catalog=await getLiveProducts().catch(()=>[]);
   const expiry=session.quote_expires_at?Date.parse(session.quote_expires_at):0;
   const canProceed=session.status==="quote"&&session.quote_cents!==null&&expiry>Date.now()&&negotiationWritesEnabled();
-  return <main className="min-h-screen bg-[#f8f7f4] px-4 py-8 text-neutral-950 sm:px-6"><div className="mx-auto max-w-5xl">
+  return <main className="min-h-screen bg-[#fafafa] px-4 py-8 text-neutral-950 sm:px-6"><div className="mx-auto max-w-5xl">
     <Link href="/negotiation" className="inline-flex min-h-11 items-center text-sm underline">← My negotiations</Link>
-    <h1 className="mt-3 text-3xl font-light sm:text-4xl">{session.purchase_kind==="catalogue"?"Your purchase request":"Your offer"}</h1><p className="mt-2 text-sm font-medium text-[#496254]">{NEGOTIATION_LABELS[session.status]}</p>
+    <h1 className="mt-3 text-3xl font-light sm:text-4xl">{session.purchase_kind==="catalogue"?"Your purchase request":"Your offer"}</h1><p className="mt-2 text-sm font-medium text-[#454545]">{NEGOTIATION_LABELS[session.status]}</p>
     <div className="mt-5 grid min-w-0 gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
       <section className="min-w-0 rounded border border-neutral-200 bg-white p-4 sm:p-6 self-start"><h2 className="text-xl">Selection</h2><ul className="mt-3 space-y-3">{session.item_ids.map(id=>{const work=catalog.find(p=>p.id===id);return <li key={id} className="break-words text-sm">{work?<Link href={"/products/"+encodeURIComponent(work.slug)} className="underline">{work.name}</Link>:"Artwork "+id+" — contact us to confirm"}</li>;})}</ul>
         {session.quote_cents!==null&&(session.status==="quote"||session.status==="proceed")&&<div className="mt-5 border-t pt-4"><p className="text-sm font-medium">Provisional artwork amount</p><p className="mt-2 text-2xl">{displayMoney(session.quote_cents,session.currency)}</p><p className="mt-2 text-xs text-neutral-600">Shipping, duties and taxes are separate. {session.status==="quote"&&(expiry>Date.now()?"Review valid until "+new Date(expiry).toISOString().slice(0,16).replace("T"," ")+" UTC.":"Review expired; please contact us.")}</p>{canProceed&&<RequestPurchase key={session.revision} session={session}/>}</div>}

@@ -36,7 +36,7 @@ export default async function ReviewPage({params,searchParams}: {params:Promise<
   const {request,review} = record;
   const messages = await searchParams;
   const disabled = !tradeWritesEnabled();
-  return <main className="min-h-screen bg-[#f8f7f4] px-4 py-8 text-neutral-950 sm:px-6">
+  return <main className="min-h-screen bg-[#fafafa] px-4 py-8 text-neutral-950 sm:px-6">
     <div className="mx-auto max-w-6xl">
       <Link href="/poykee-admin/trade" className="inline-flex min-h-11 items-center text-sm underline">← All trade enquiries</Link>
       <h1 className="mt-3 break-words text-3xl font-light sm:text-4xl">{request.business}</h1>
@@ -58,7 +58,7 @@ export default async function ReviewPage({params,searchParams}: {params:Promise<
           </div>)}
           <p className="mt-4 text-xs leading-5 text-neutral-600">Snapshot at enquiry time, not verified stock or a reservation.</p>
         </section>
-        <section className="min-w-0 rounded-lg border border-[#c6d2c7] bg-white p-5">
+        <section className="min-w-0 rounded-lg border border-[#d6d6d6] bg-white p-5">
           <h2 className="text-xl font-medium">Private quote draft</h2>
           <p className="mt-2 text-sm leading-6 text-neutral-600">Only administration can see this draft. Nothing is published or emailed, and no offer can be accepted here.</p>
           <form action={saveReview} className="mt-4 space-y-4">
@@ -74,7 +74,7 @@ export default async function ReviewPage({params,searchParams}: {params:Promise<
                 <select name="currency" defaultValue={review?.currency??request.currency} className="mt-2 block min-h-12 rounded border border-neutral-300 px-3 text-base"><option>USD</option><option>EUR</option></select>
               </label>
             </div>
-            <button disabled={disabled} className="min-h-12 w-full rounded bg-[#344d40] px-4 font-medium text-white disabled:opacity-50">Save private draft</button>
+            <button disabled={disabled} className="min-h-12 w-full rounded bg-[#171717] px-4 font-medium text-white disabled:opacity-50">Save private draft</button>
           </form>
           {verifiedStockEnabled()&&request.items.length>0&&<PrivateOfferCheck id={id} amount={review?.draft_amount_cents!=null?(review.draft_amount_cents/100).toFixed(2):""} currency={review?.currency??request.currency}/>}
           <form action={updateStatus} className="mt-6 space-y-3 border-t border-neutral-200 pt-5">
@@ -82,7 +82,7 @@ export default async function ReviewPage({params,searchParams}: {params:Promise<
             <label className="block text-sm font-medium">Buyer-visible request status
               <select name="status" defaultValue={request.status} className="mt-2 min-h-12 w-full rounded border border-neutral-300 px-3 text-base">{Object.entries(REQUEST_STATUSES).map(([key,label])=><option key={key} value={key}>{label}</option>)}</select>
             </label>
-            <button disabled={disabled} className="min-h-12 w-full rounded border border-[#344d40] px-4 text-sm font-medium disabled:opacity-50">Update status (no email)</button>
+            <button disabled={disabled} className="min-h-12 w-full rounded border border-[#171717] px-4 text-sm font-medium disabled:opacity-50">Update status (no email)</button>
           </form>
           {disabled && <p className="mt-4 text-sm text-neutral-600">Writes are disabled in this environment.</p>}
         </section>

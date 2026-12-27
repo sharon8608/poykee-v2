@@ -1,4 +1,5 @@
 "use client";
+import { useT } from "@/components/LocaleProvider";
 
 import { PayPalButtons, PayPalScriptProvider } from "@paypal/react-paypal-js";
 import { useState } from "react";
@@ -10,14 +11,15 @@ export default function PayPalCheckout({
   productId: string;
   clientId: string;
 }) {
+  const t=useT();
   const [paid, setPaid] = useState(false);
   const [error, setError] = useState("");
 
   if (paid) {
     return (
       <div className="mt-8 border border-green-200 bg-green-50 p-5">
-        <p className="font-medium">Payment completed.</p>
-        <p className="mt-1 text-sm">Thank you for your purchase.</p>
+        <p className="font-medium">{t("Payment completed.")}</p>
+        <p className="mt-1 text-sm">{t("Thank you for your purchase.")}</p>
       </div>
     );
   }
@@ -77,7 +79,7 @@ export default function PayPalCheckout({
             const result = await response.json();
 
             if (!response.ok || !result.success) {
-              setError(result.error || "Payment could not be confirmed");
+              setError(result.error || t("Payment could not be confirmed"));
               return;
             }
 
@@ -85,7 +87,7 @@ export default function PayPalCheckout({
           }}
           onError={(err) => {
             console.error(err);
-            setError("PayPal checkout could not be started.");
+            setError(t("PayPal checkout could not be started."));
           }}
         />
       </PayPalScriptProvider>

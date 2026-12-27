@@ -13,7 +13,7 @@ export default async function StockPage(){
   const summary=enabled?await getAdminStockAssessment().catch(()=>null):null;
   const regions=summary?{FR:[...summary.eligible.values()].filter(row=>row.location==="FR").length,IL:[...summary.eligible.values()].filter(row=>row.location==="IL").length}:null;
   let freshness:string;try{freshness=String(configuredStockAge())+" days";}catch{freshness="Invalid configuration";}
-  return <main className="min-h-screen bg-[#f8f7f4] px-4 py-8 text-neutral-950 sm:px-6">
+  return <main className="min-h-screen bg-[#fafafa] px-4 py-8 text-neutral-950 sm:px-6">
     <div className="mx-auto max-w-6xl">
       <Link href="/poykee-admin/trade" className="inline-flex min-h-11 items-center text-sm underline">← Trade administration</Link>
       <h1 className="mt-3 text-3xl font-light sm:text-4xl">Verified physical stock</h1>
@@ -25,7 +25,7 @@ export default async function StockPage(){
           <p className="mt-2 text-sm">Verified stock gate: <strong>{enabled?"Enabled":"Disabled (default)"}</strong></p>
           <p className="mt-2 text-sm text-neutral-600">Verification freshness window: {freshness}.</p>
           {!enabled?<p className="mt-4 rounded border border-neutral-200 bg-neutral-50 p-4 text-sm">No verified-stock filtering is active. Enable it only after the complete registry has been imported and validated in staging.</p>:summary&&regions?<div className="mt-4 space-y-3">
-            <div className="grid grid-cols-2 gap-3"><div className="rounded bg-[#e6ebe4] p-4"><p className="text-3xl font-medium">{regions.FR}</p><p className="mt-1 text-sm">France · eligible</p></div><div className="rounded bg-[#e6ebe4] p-4"><p className="text-3xl font-medium">{regions.IL}</p><p className="mt-1 text-sm">Israel · eligible</p></div></div>
+            <div className="grid grid-cols-2 gap-3"><div className="rounded bg-[#f3f3f3] p-4"><p className="text-3xl font-medium">{regions.FR}</p><p className="mt-1 text-sm">France · eligible</p></div><div className="rounded bg-[#f3f3f3] p-4"><p className="text-3xl font-medium">{regions.IL}</p><p className="mt-1 text-sm">Israel · eligible</p></div></div>
             <p className="text-sm">{summary.counts.records} total registry rows; {summary.counts.eligible} eligible catalog works.</p>
             <p className="text-sm text-neutral-600">{summary.counts.offline} verified offline · {summary.counts.stale} stale · {summary.counts.unavailable} unavailable · {summary.counts.conflict+summary.counts.invalid} conflicting/invalid · {summary.counts.notPublished} not currently published.</p>
           </div>:<p role="alert" className="mt-4 rounded bg-red-50 p-4 text-sm">Registry unavailable. Verified search stops rather than falling back to unverified stock.</p>}

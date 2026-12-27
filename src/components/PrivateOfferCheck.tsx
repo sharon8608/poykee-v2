@@ -31,9 +31,9 @@ export default function PrivateOfferCheck({id,amount,currency}:{id:string;amount
         <label className="text-sm font-medium">Currency<select name="currency" defaultValue={currency} className="mt-2 block min-h-12 rounded border border-neutral-300 px-3 text-base"><option>USD</option><option>EUR</option></select></label>
       </div>
       <label className="flex min-h-11 items-center gap-3 text-sm"><input name="separate" type="checkbox" className="size-5 shrink-0"/>Amount excludes shipping, duties and taxes.</label>
-      <button disabled={busy} className="min-h-12 w-full rounded border border-[#344d40] px-4 text-sm font-medium disabled:opacity-50">{busy?"Checking…":"Check private limits"}</button>
+      <button disabled={busy} className="min-h-12 w-full rounded border border-[#171717] px-4 text-sm font-medium disabled:opacity-50">{busy?"Checking…":"Check private limits"}</button>
       </fieldset>
     </form>
-    {message&&<p role="status" className={"rounded border p-3 text-sm "+(ok?"border-[#c6d2c7] bg-[#e6ebe4]":"border-amber-200 bg-amber-50")}>{message} Nothing sent or accepted.</p>}
+    {message&&<p role="status" className={"rounded border p-3 text-sm "+(ok?"border-[#d6d6d6] bg-[#f3f3f3]":"border-amber-200 bg-amber-50")}>{message} Nothing sent or accepted.</p>}
   </section>;
 }

@@ -22,7 +22,7 @@ export default async function NegotiationPage({searchParams}:{searchParams:Promi
   const works=catalog?selectedCatalogWorks(catalog,ids):[];
   const sessions=actor?await myNegotiations():[];
   const direct=params.buy==="1",expected=catalogueTotalCents(works.map(w=>w.price));
-  return <main className="min-h-screen bg-[#f8f7f4] px-4 py-8 text-neutral-950 sm:px-6">
+  return <main className="min-h-screen bg-[#fafafa] px-4 py-8 text-neutral-950 sm:px-6">
     <div className="mx-auto max-w-5xl">
       <Link href="/find" className="inline-flex min-h-11 items-center text-sm underline">← Find artworks</Link>
       <div className="mt-3 flex flex-wrap justify-between gap-4"><div><h1 className="text-3xl font-light sm:text-5xl">{direct?"Buy artwork":"Private offers"}</h1><p className="mt-3 max-w-xl text-sm leading-6 text-neutral-600">{direct?"Request your selected artwork at the listed price. Delivery and stock will be confirmed before payment.":"Request a price for a single artwork or for an entire selection."}</p></div>{(actor||signedIn)&&<TradeSignOut destination="/negotiation"/>}</div>
@@ -37,7 +37,7 @@ export default async function NegotiationPage({searchParams}:{searchParams:Promi
             :<p className="rounded border bg-white p-4 text-sm">This selection cannot be submitted right now.</p>}
         </div>}
         <section className="mt-8"><h2 className="text-xl font-medium">My purchases and offers</h2>
-          {sessions===null?<p className="mt-3 text-sm">Your negotiations are temporarily unavailable.</p>:sessions.length===0?<p className="mt-3 text-sm text-neutral-600">No offers yet. Choose one or more artworks to begin.</p>:<div className="mt-4 grid gap-3 sm:grid-cols-2">{sessions.map(s=><Link key={s.id} href={"/negotiation/"+s.id} className="block rounded border border-neutral-200 bg-white p-4 hover:border-[#344d40]"><p className="font-medium">{s.item_ids.length} artwork{s.item_ids.length!==1?"s":""} · {s.currency}</p><p className="mt-2 text-sm text-neutral-600">{s.purchase_kind==="catalogue"?"Catalogue purchase · ":""}{NEGOTIATION_LABELS[s.status]}</p><p className="mt-1 text-xs text-neutral-500">{s.updated_at.slice(0,10)}</p></Link>)}</div>}
+          {sessions===null?<p className="mt-3 text-sm">Your negotiations are temporarily unavailable.</p>:sessions.length===0?<p className="mt-3 text-sm text-neutral-600">No offers yet. Choose one or more artworks to begin.</p>:<div className="mt-4 grid gap-3 sm:grid-cols-2">{sessions.map(s=><Link key={s.id} href={"/negotiation/"+s.id} className="block rounded border border-neutral-200 bg-white p-4 hover:border-[#171717]"><p className="font-medium">{s.item_ids.length} artwork{s.item_ids.length!==1?"s":""} · {s.currency}</p><p className="mt-2 text-sm text-neutral-600">{s.purchase_kind==="catalogue"?"Catalogue purchase · ":""}{NEGOTIATION_LABELS[s.status]}</p><p className="mt-1 text-xs text-neutral-500">{s.updated_at.slice(0,10)}</p></Link>)}</div>}
         </section>
       </>}
     </div>

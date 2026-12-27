@@ -1,0 +1,16 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { normalizeLocale } from "../src/lib/i18n/locale.ts";
+import { translator } from "../src/lib/i18n/messages.ts";
+import { readFileSync } from "node:fs";
+test("language is explicitly allowlisted, defaults to English and has a French translation",()=>{
+  assert.equal(normalizeLocale("fr"),"fr");assert.equal(normalizeLocale("FR"),"en");assert.equal(normalizeLocale("https://bad.invalid"),"en");
+  assert.equal(translator("en")("My account"),"My account");assert.equal(translator("fr")("My account"),"Mon compte");
+  assert.equal(translator("fr")("Find me an artwork"),"Trouvez-moi une œuvre");assert.equal(translator("fr")("SKU123"),"SKU123");
+});
+test("the supplied brand asset is WebP and a real logo is used",()=>{
+  const b=readFileSync(new URL("../public/poykee-logo.webp",import.meta.url));
+  assert.equal(b.toString("ascii",0,4),"RIFF");assert.equal(b.toString("ascii",8,12),"WEBP");
+  const header=readFileSync(new URL("../src/components/SiteHeader.tsx",import.meta.url),"utf8");
+  assert.match(header,/\/poykee-logo\.webp/);assert.match(header,/href="\/account"/);
+});

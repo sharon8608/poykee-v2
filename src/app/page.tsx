@@ -4,64 +4,37 @@ import ProductGrid from "@/components/ProductGrid";
 import CatalogSearch from "@/components/CatalogSearch";
 import { getLiveProducts } from "@/lib/catalog";
 import { getFeaturedProducts } from "@/lib/products";
-
+import { getT } from "@/lib/i18n/server";
 export const dynamic = "force-dynamic";
-
 export default async function Home() {
-  const all = await getLiveProducts().catch(() => null);
-  const products = all ? getFeaturedProducts(16, all) : [];
-
-  return (
-    <main className="min-h-screen bg-white text-neutral-950">
-
-      <section className="mx-auto max-w-7xl px-4 py-4 sm:px-6"><CatalogSearch /></section>
-
-      <section className="w-full bg-[#93a79d]">
-        <Link href="/products" className="block">
-          <Image
-            src="/poykee-banner.png"
-            width={1125}
-            height={461}
-            priority
-            sizes="100vw"
-            alt="Poykee — The Art of Collecting"
-            className="h-auto w-full object-cover"
-          />
-        </Link>
-      </section>
-
-      <section className="border-y border-[#c6d2c7] bg-[#e6ebe4]">
-        <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-5 px-4 py-6 sm:px-6 md:flex-row md:items-center">
-          <div>
-            <h2 className="text-2xl font-light">Looking for something specific?</h2>
-            <p className="mt-2 text-sm text-neutral-700">Tell us what you are looking for and discover matching artwork in our collection.</p>
-          </div>
-          <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
-            <Link href="/find" className="inline-flex min-h-12 items-center justify-center rounded bg-[#344d40] px-5 py-3 text-sm font-medium text-white hover:bg-[#263d30]">Find me an artwork</Link>
-            <Link href="/trade" className="inline-flex min-h-12 items-center justify-center rounded border border-[#344d40] px-5 py-3 text-sm font-medium text-[#344d40] hover:bg-white">For trade buyers</Link>
-          </div>
+  const t=await getT();
+  const all=await getLiveProducts().catch(()=>null);
+  const products=all?getFeaturedProducts(16,all):[];
+  const hero=products.find(p=>p.imageUrls[0]);
+  return <main className="min-h-screen bg-white text-neutral-950">
+    <section className="mx-auto max-w-7xl px-4 py-4 sm:px-6"><CatalogSearch /></section>
+    <section className="border-y border-neutral-200 bg-neutral-50">
+      <div className="mx-auto grid max-w-7xl items-center gap-0 md:grid-cols-2">
+        <div className="px-6 py-12 sm:px-12 sm:py-16 md:px-10 lg:px-20">
+          <p className="text-xs font-medium uppercase tracking-[.19em] text-neutral-500">{t("Antique & vintage art")}</p>
+          <h1 className="mt-3 text-4xl leading-[1.05] sm:text-5xl lg:text-6xl">{t("The art of collecting.")}</h1>
+          <p className="mt-5 max-w-md text-base leading-7 text-neutral-600">{t("Discover original paintings, drawings, prints and photography, individually selected for collectors and interiors.")}</p>
+          <div className="mt-7 flex flex-wrap gap-3"><Link href="/products" className="btn btn-primary">{t("Explore the collection")}</Link><Link href="/find" className="btn btn-secondary">{t("Find me an artwork")}</Link></div>
         </div>
-      </section>
-
-      <section className="mx-auto max-w-7xl px-4 py-8 sm:px-6 md:py-12">
-        <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <p className="text-sm uppercase tracking-[0.3em] text-neutral-500">
-              New selection
-            </p>
-            <h2 className="mt-2 text-3xl font-light">Featured works</h2>
-          </div>
-
-          <Link
-            href="/products"
-            className="text-sm uppercase tracking-wide text-neutral-500 hover:text-black"
-          >
-            View all →
-          </Link>
-        </div>
-
-        {all ? <ProductGrid products={products} /> : <p className="py-8 text-neutral-500">The collection is temporarily unavailable. Please try again shortly.</p>}
-      </section>
-    </main>
-  );
+        {hero&&<Link href={"/products/"+encodeURIComponent(hero.slug)} className="relative block min-h-[300px] overflow-hidden bg-neutral-100 md:h-[450px]" aria-label={hero.name}>
+          <Image src={hero.imageUrls[0]} alt={hero.name} fill priority sizes="(max-width: 767px) 100vw, 50vw" className="object-contain p-5 sm:p-8"/>
+        </Link>}
+      </div>
+    </section>
+    <section className="border-b border-neutral-200">
+      <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-4 px-4 py-7 sm:px-6 md:flex-row md:items-center">
+        <div><h2 className="text-2xl">{t("Looking for something specific?")}</h2><p className="mt-1 text-sm text-neutral-600">{t("Tell us what you are looking for and discover matching artwork in our collection.")}</p></div>
+        <Link href="/trade" className="btn btn-secondary shrink-0">{t("For trade buyers")}</Link>
+      </div>
+    </section>
+    <section className="mx-auto max-w-7xl px-4 py-9 sm:px-6 md:py-14">
+      <div className="mb-7 flex items-end justify-between gap-3"><h2 className="text-3xl sm:text-4xl">{t("Featured works")}</h2><Link href="/products" className="text-sm font-medium underline underline-offset-4">{t("View all")} →</Link></div>
+      {all?<ProductGrid products={products}/>:<p className="py-8 text-neutral-500">{t("The collection is temporarily unavailable. Please try again shortly.")}</p>}
+    </section>
+  </main>;
 }

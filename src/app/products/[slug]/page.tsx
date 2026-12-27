@@ -1,3 +1,4 @@
+import { getT } from "@/lib/i18n/server";
 import Image from "next/image";
 import Link from "next/link";
 import type { Metadata } from "next";
@@ -39,12 +40,13 @@ export async function generateMetadata({
 }
 
 export default async function ProductPage({ params }: PageProps) {
+  const t=await getT();
   const { slug } = await params;
 
   const product = await getLiveProductBySlug(slug);
   if (!product) notFound();
   const { name: title, price, imageUrls: images, collection: collections } = product;
-  const description = product.description || "Contact us for more information about this artwork.";
+  const description = product.description || t("Contact us for more information about this artwork.");
   const available = product.visible && product.inventory > 0 && price > 0;
 
   return (
@@ -89,17 +91,17 @@ export default async function ProductPage({ params }: PageProps) {
             href={`/contact?artwork=${encodeURIComponent(title)}`}
             className="mt-6 block w-full border border-neutral-950 px-8 py-4 text-center text-sm uppercase tracking-[0.12em] hover:bg-neutral-50"
           >
-            Ask about this artwork
+            {t("Ask about this artwork")}
           </Link>
 
           {product.visible && product.inventory > 0 && images.length > 0 && <div className="mt-3">
             <SelectArtwork id={product.id} />
-            {negotiationEnabled()&&<Link href={"/negotiation?item="+encodeURIComponent(product.id)} className="mt-2 block min-h-11 rounded border border-[#344d40] px-3 py-2.5 text-center text-sm font-medium">Make an offer</Link>}
-            <TradeSelectionLink className="mt-2 inline-flex min-h-11 items-center text-sm underline" label="Review artwork selection" />
+            {negotiationEnabled()&&<Link href={"/negotiation?item="+encodeURIComponent(product.id)} className="mt-2 block min-h-11 rounded border border-[#171717] px-3 py-2.5 text-center text-sm font-medium">{t("Make an offer")}</Link>}
+            <TradeSelectionLink className="mt-2 inline-flex min-h-11 items-center text-sm underline" label={t("Review artwork selection")} />
           </div>}
 
           {available && catalogueCheckoutEnabled() ? (
-            <Link href={"/negotiation?buy=1&item="+encodeURIComponent(product.id)} className="mt-4 block min-h-12 rounded bg-[#344d40] px-5 py-3 text-center font-medium text-white">Buy at listed price</Link>
+            <Link href={"/negotiation?buy=1&item="+encodeURIComponent(product.id)} className="mt-4 block min-h-12 rounded bg-[#171717] px-5 py-3 text-center font-medium text-white">{t("Buy at listed price")}</Link>
           ) : available && !legacyCheckoutPaused() ? (
             <PayPalCheckout
               productId={product.id}
@@ -107,12 +109,12 @@ export default async function ProductPage({ params }: PageProps) {
             />
           ) : (
             <div className="mt-8 bg-neutral-100 px-8 py-4 text-center text-sm uppercase tracking-[0.2em]">
-              {available&&legacyCheckoutPaused()?"Contact us to arrange payment":"Contact us for availability"}
+              {available&&legacyCheckoutPaused()?t("Contact us to arrange payment"):t("Contact us for availability")}
             </div>
           )}
         </div>
         {images.length > 1 && <div className="min-w-0 space-y-4 lg:col-start-1 lg:row-start-2">
-          <h2 className="text-lg font-light">Additional photographs</h2>
+          <h2 className="text-lg font-light">{t("Additional photographs")}</h2>
           {images.slice(1,10).map((image,index) => <Image key={image+index} src={image} alt={title+" image "+(index+2)} width={1000} height={1200} sizes="(max-width: 1023px) 95vw, 48vw" className="h-auto w-full bg-neutral-100 object-contain" />)}
         </div>}
       </section>

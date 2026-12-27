@@ -20,6 +20,6 @@ export default function DirectPurchaseForm({ids,expectedCents}:{ids:string[];exp
     <h2 className="text-xl">Purchase at listed price</h2><p className="mt-3 text-2xl">{displayMoney(expectedCents,"USD")}</p>
     <p className="mt-3 text-sm leading-6 text-neutral-600">This is the artwork subtotal. Shipping, duties and taxes are separate. We confirm the stock and final total first; no payment is taken now. If you already have an offer for these works, we open that request instead of creating a duplicate.</p>
     {error&&<p role="alert" className="mt-3 text-sm text-red-800">{error}</p>}
-    <button type="button" disabled={busy} onClick={submit} className="mt-5 min-h-12 w-full rounded bg-[#344d40] px-4 font-medium text-white disabled:opacity-50">{busy?"Recording request…":"Request purchase"}</button>
+    <button type="button" disabled={busy} onClick={submit} className="mt-5 min-h-12 w-full rounded bg-[#171717] px-4 font-medium text-white disabled:opacity-50">{busy?"Recording request…":"Request purchase"}</button>
   </section>;
 }

@@ -5,6 +5,9 @@ import { actorFromVerifiedUser } from "@/lib/auth/roles";
 
 export async function proxy(request: NextRequest) {
   const path = request.nextUrl.pathname;
+  // Customer pages may render a disabled account notice even in locked previews.
+  const customer = path === "/account" || path.startsWith("/account/");
+  if(customer && (previewLocked() || process.env.POYKEE_CUSTOMER_ACCOUNTS_ENABLED !== "true" || path === "/account/callback")) return NextResponse.next();
   // Preview staging must be approved before any protected route/API can run.
   if(previewLocked())return new NextResponse("Preview is read-only until its separate staging database is configured.",{status:503,headers:{"Cache-Control":"no-store"}});
   if(path.startsWith("/api/")){
@@ -26,10 +29,10 @@ export async function proxy(request: NextRequest) {
     for (const cookie of response.cookies.getAll()) result.cookies.set(cookie);
     return result;
   }
-  if (!admin && process.env.POYKEE_TRADE_PORTAL_ENABLED !== "true") return redirect("/trade");
+  if (!customer && !admin && process.env.POYKEE_TRADE_PORTAL_ENABLED !== "true") return redirect("/trade");
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  if (!url || !key) return isLogin ? response : redirect(loginPath, true);
+  if (!url || !key) return (customer || isLogin) ? response : redirect(loginPath, true);
 
   try {
     const supabase = createServerClient(url, key, {
@@ -43,6 +46,7 @@ export async function proxy(request: NextRequest) {
       },
     });
     const { data, error } = await supabase.auth.getUser();
+    if(customer)return response;
     const actor = error ? null : actorFromVerifiedUser(data.user, {
       adminIds: process.env.POYKEE_ADMIN_USER_IDS,
       adminEmail: process.env.POYKEE_ADMIN_EMAIL,
@@ -51,9 +55,9 @@ export async function proxy(request: NextRequest) {
     if (isLogin) return response;
     return redirect(loginPath, Boolean(data.user));
   } catch {
-    return isLogin ? response : redirect(loginPath, true);
+    return (customer || isLogin) ? response : redirect(loginPath, true);
   }
 }
 export const config = {
-  matcher: ["/poykee-admin/:path*", "/trade/account/:path*", "/trade/login", "/api/:path*"],
+  matcher: ["/poykee-admin/:path*", "/trade/account/:path*", "/trade/login", "/api/:path*", "/account/:path*"],
 };

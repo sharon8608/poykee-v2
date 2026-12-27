@@ -32,10 +32,11 @@ async function createUser(name,app_metadata){
 const admin=await createUser("ui-admin",{});
 const buyer=await createUser("ui-trade",{poykee_role:"trade",poykee_trade_active:true});
 const retail=await createUser("ui-retail",{poykee_role:"buyer",poykee_buyer_active:true});
+const ordinary=await createUser("ui-customer",{});
 const configured={
   ...process.env,
   NEXT_PUBLIC_SUPABASE_URL:api,NEXT_PUBLIC_SUPABASE_ANON_KEY:anon,SUPABASE_SECRET_KEY:service,
-  POYKEE_ADMIN_USER_IDS:admin.id,POYKEE_ADMIN_EMAIL:"",
+  POYKEE_ADMIN_USER_IDS:admin.id,POYKEE_ADMIN_EMAIL:"",POYKEE_CUSTOMER_ACCOUNTS_ENABLED:"true",
   POYKEE_TRADE_ORIGIN:origin,POYKEE_TRADE_PORTAL_ENABLED:"true",POYKEE_TRADE_WRITES_ENABLED:"true",
   POYKEE_VERIFIED_STOCK_ENABLED:"true",POYKEE_VERIFIED_STOCK_MAX_AGE_DAYS:"1",
   POYKEE_NEGOTIATION_ENABLED:"true",POYKEE_NEGOTIATION_WRITES_ENABLED:"true",
@@ -107,6 +108,40 @@ try{
     await button(p,"Save delivery details").click();
     await see(p,"Address saved.");
   }
+  const customer=await newPage({width:375,height:812});
+  await go(customer,"/");
+  await heading(customer,"The art of collecting.");
+  const logo=customer.locator('header img[alt="Poykee"]');
+  assert.equal(await logo.count(),1);
+  await checkViewport(customer,375,812,"New home");
+  await checkViewport(customer,768,1024,"New home");
+  await checkViewport(customer,1440,900,"New home");
+  await button(customer,"Français").click();
+  await heading(customer,"L’art de collectionner.");
+  assert.equal(await customer.locator("html").getAttribute("lang"),"fr");
+  await go(customer,"/find?q=religious");
+  await heading(customer,"Trouvez-moi une œuvre");
+  await see(customer,"œuvre correspondante");
+  await go(customer,"/account");
+  await heading(customer,"Mon compte");
+  await button(customer,"English").click();
+  await heading(customer,"My account");
+  await customer.getByLabel("Email address").fill(ordinary.email);
+  await customer.getByLabel("Password",{exact:true}).fill(ordinary.password);
+  await button(customer,"Sign in").click();
+  await see(customer,ordinary.email);
+  await go(customer,"/trade/account");
+  assert.ok(!customer.url().includes("/trade/account"));
+  await go(customer,"/account");
+  await button(customer,"Sign out").click();
+  await heading(customer,"Sign in");
+  await button(customer,"New account").click();
+  await heading(customer,"Create an account");
+  await customer.getByLabel("Email address").fill("new-"+randomUUID()+"@example.com");
+  await customer.getByLabel("Password",{exact:true}).fill(password);
+  await button(customer,"Create an account").click();
+  await see(customer,"Check your email for a confirmation link");
+  console.log("Bilingual responsive shop, ordinary customer sign-in, privilege isolation, sign-out and signup initiation verified.");
   await login(owner,"/poykee-admin/login",admin,"Poykee Admin");
   await go(owner,"/poykee-admin/trade/bank");
   await heading(owner,"Bank transfer settings");

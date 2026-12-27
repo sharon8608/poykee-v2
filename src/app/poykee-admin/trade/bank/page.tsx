@@ -36,7 +36,7 @@ function Settings({currency,current}:{currency:Currency;current?:BankSummary}){
       <label className="block text-sm font-medium">Routing / clearing code (if applicable)<input name="routing" maxLength={60} className={field} spellCheck={false}/></label>
       <label className="flex min-h-11 items-center gap-3 text-sm"><input type="checkbox" name="enabled" defaultChecked={false} className="size-5 shrink-0"/>Enable for new professional payments in {currency}.</label>
       <label className="flex min-h-11 items-center gap-3 text-sm"><input type="checkbox" name="confirm" required className="size-5 shrink-0"/>I verified these details with the beneficiary bank and approve them for customer payments.</label>
-      <button className="min-h-12 w-full rounded bg-[#344d40] px-4 font-medium text-white">Save securely</button>
+      <button className="min-h-12 w-full rounded bg-[#171717] px-4 font-medium text-white">Save securely</button>
     </form>
     {current?.enabled&&<form action={update} className="mt-5 space-y-2 border-t border-neutral-200 pt-4"><input type="hidden" name="action" value="disable"/><input type="hidden" name="currency" value={currency}/><input type="hidden" name="revision" value={current.revision}/><label className="flex min-h-11 items-center gap-3 text-sm"><input type="checkbox" name="confirm" required className="size-5 shrink-0"/>Disable this account for new orders.</label><button className="min-h-11 w-full rounded border border-neutral-300 px-4 text-sm font-medium">Disable bank transfer</button></form>}
   </section>;
@@ -44,7 +44,7 @@ function Settings({currency,current}:{currency:Currency;current?:BankSummary}){
 export default async function BankPage({searchParams}:{searchParams:Promise<{result?:string}>}){
   await requireAdmin();
   const enabled=bankSettingsEnabled(),rows=enabled?await adminBankSummaries():null,result=(await searchParams).result;
-  return <main className="min-h-screen bg-[#f8f7f4] px-4 py-8 text-neutral-950 sm:px-6"><div className="mx-auto max-w-5xl">
+  return <main className="min-h-screen bg-[#fafafa] px-4 py-8 text-neutral-950 sm:px-6"><div className="mx-auto max-w-5xl">
     <Link href="/poykee-admin/trade" className="inline-flex min-h-11 items-center text-sm underline">← Trade administration</Link>
     <h1 className="mt-3 text-3xl font-light sm:text-4xl">Bank transfer settings</h1><p className="mt-3 max-w-2xl text-sm leading-6 text-neutral-600">Configure the correct account separately for dollars and euros. Only approved professionals who choose bank transfer on their own order receive payment instructions.</p>
     {result&&<p role="status" className="mt-4 rounded border bg-white p-4 text-sm">{result==="saved"?"Bank configuration saved. Previously issued instructions are unchanged.":"Unable to save. Check the account details, confirmation and latest revision."}</p>}

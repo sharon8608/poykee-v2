@@ -7,7 +7,7 @@ export default function TradeSignOut({destination="/trade/login"}:{destination?:
   const [error,setError] = useState(false);
   const [busy,setBusy] = useState(false);
   return <div>
-    <button disabled={busy} type="button" className="min-h-11 rounded border border-[#344d40] px-4 text-sm font-medium" onClick={async () => {
+    <button disabled={busy} type="button" className="min-h-11 rounded border border-[#171717] px-4 text-sm font-medium" onClick={async () => {
       setBusy(true); setError(false);
       try {
         const result = await createClient().auth.signOut({ scope: "local" });

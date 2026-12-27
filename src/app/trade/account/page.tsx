@@ -11,10 +11,10 @@ export const dynamic = "force-dynamic";
 export default async function TradeAccount() {
   const actor = await requireTrade();
   const requests = await listMyRequests();
-  return <main className="min-h-screen bg-[#f8f7f4] text-neutral-950">
-    <section className="border-b border-[#c6d2c7] bg-[#e6ebe4]">
+  return <main className="min-h-screen bg-[#fafafa] text-neutral-950">
+    <section className="border-b border-[#d6d6d6] bg-[#f3f3f3]">
       <div className="mx-auto flex max-w-6xl flex-wrap items-start justify-between gap-4 px-4 py-8 sm:px-6 md:py-12">
-        <div className="min-w-0"><p className="text-xs uppercase tracking-[0.2em] text-[#496254]">Poykee · Trade account</p>
+        <div className="min-w-0"><p className="text-xs uppercase tracking-[0.2em] text-[#454545]">Poykee · Trade account</p>
           <h1 className="mt-3 text-3xl font-light sm:text-5xl">My trade enquiries</h1>
           <p className="mt-3 break-words text-sm text-neutral-600">{actor.email}</p>
         </div>
@@ -23,10 +23,10 @@ export default async function TradeAccount() {
     </section>
     <section className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
       <div className="flex flex-wrap gap-3">
-        <TradeSelectionLink label="Create or review selection" className="inline-flex min-h-12 items-center rounded bg-[#344d40] px-5 text-sm font-medium text-white" />
-        {negotiationEnabled()&&<Link href="/negotiation" className="inline-flex min-h-12 items-center rounded border border-[#344d40] px-5 text-sm font-medium">My negotiations</Link>}
-        <Link href="/trade/account/searches" className="inline-flex min-h-12 items-center rounded border border-[#344d40] px-5 text-sm font-medium">Saved searches</Link>
-        <Link href="/find" className="inline-flex min-h-12 items-center rounded border border-[#344d40] px-5 text-sm font-medium">Find artworks</Link>
+        <TradeSelectionLink label="Create or review selection" className="inline-flex min-h-12 items-center rounded bg-[#171717] px-5 text-sm font-medium text-white" />
+        {negotiationEnabled()&&<Link href="/negotiation" className="inline-flex min-h-12 items-center rounded border border-[#171717] px-5 text-sm font-medium">My negotiations</Link>}
+        <Link href="/trade/account/searches" className="inline-flex min-h-12 items-center rounded border border-[#171717] px-5 text-sm font-medium">Saved searches</Link>
+        <Link href="/find" className="inline-flex min-h-12 items-center rounded border border-[#171717] px-5 text-sm font-medium">Find artworks</Link>
       </div>
       {!tradeWritesEnabled() && <p className="mt-4 rounded border border-neutral-200 bg-white p-4 text-sm text-neutral-600">Online request saving is not yet enabled. You can still prepare an email enquiry.</p>}
       {requests === null ? <p role="status" className="mt-6 rounded border border-neutral-200 bg-white p-5">Your requests are temporarily unavailable. Please try again.</p> :
@@ -35,7 +35,7 @@ export default async function TradeAccount() {
           {requests.map(request => <article key={request.id} className="min-w-0 rounded-lg border border-neutral-200 bg-white p-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-sm text-neutral-600">{new Date(request.created_at).toLocaleDateString("en-US",{year:"numeric",month:"short",day:"numeric",timeZone:"UTC"})}</p>
-              <span className="rounded-full bg-[#e6ebe4] px-3 py-1 text-xs font-medium">{REQUEST_STATUSES[request.status]}</span>
+              <span className="rounded-full bg-[#f3f3f3] px-3 py-1 text-xs font-medium">{REQUEST_STATUSES[request.status]}</span>
             </div>
             <h2 className="mt-3 break-words text-xl font-medium">{request.business}</h2>
             <p className="mt-2 text-sm text-neutral-600">Target quantity: {request.quantity}{request.budget_cents !== null ? " · target per work: "+new Intl.NumberFormat("en-US",{style:"currency",currency:request.currency}).format(request.budget_cents/100) : ""}</p>

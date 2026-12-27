@@ -3,7 +3,7 @@
 // Keep this guard server-side. No credentials belong in the repository.
 type Env = Record<string,string|undefined>;
 export function isPreview(env:Env=process.env):boolean {
-  return env.VERCEL_ENV==="preview" || env.VERCEL_GIT_COMMIT_REF==="phase7-preview" ||
+  return env.VERCEL_ENV==="preview" || ["phase7-preview","phase8-design-account"].includes(env.VERCEL_GIT_COMMIT_REF||"") ||
     (env.VERCEL==="1" && env.VERCEL_ENV!=="production");
 }
 export function previewLocked(env:Env=process.env):boolean {
