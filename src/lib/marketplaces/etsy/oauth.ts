@@ -1,5 +1,5 @@
 import { randomBytes, createHash, createCipheriv } from "node:crypto";
-import { createClient } from "@/lib/supabase/server";
+import { getActor } from "@/lib/auth/server";
 
 export const SCOPES = "listings_r listings_w shops_r";
 
@@ -10,10 +10,8 @@ export function env(name: string): string {
 }
 
 export async function isAdmin() {
-  const supabase = await createClient();
-  const { data: { user }, error } = await supabase.auth.getUser();
-  return !error && !!user?.email &&
-    user.email.toLowerCase() === env("POYKEE_ADMIN_EMAIL").trim().toLowerCase();
+  const actor = await getActor();
+  return actor?.role === "admin";
 }
 
 export function createPKCE() {

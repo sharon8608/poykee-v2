@@ -1,81 +1,20 @@
-"use client";
+import type { Metadata } from "next";
+import { redirect } from "next/navigation";
+import { getActor } from "@/lib/auth/server";
+import TradeLoginForm from "@/components/TradeLoginForm";
 
-import { useState } from "react";
-import { useRouter } from "next/navigation";
-import { createClient } from "@/lib/supabase/client";
-
-export default function LoginPage() {
-  const router = useRouter();
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [error, setError] = useState("");
-  const [loading, setLoading] = useState(false);
-
-  async function login(e: React.FormEvent) {
-    e.preventDefault();
-    setError("");
-    setLoading(true);
-
-    try {
-      const { error } = await createClient().auth.signInWithPassword({
-        email,
-        password,
-      });
-
-      if (error) {
-        setError(error.message);
-        setLoading(false);
-        return;
-      }
-
-      router.push("/poykee-admin");
-      router.refresh();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Login failed");
-      setLoading(false);
-    }
-  }
-
-  return (
-    <main className="flex min-h-screen items-center justify-center bg-neutral-100 p-6">
-      <div className="w-full max-w-md bg-white p-10 shadow-sm">
-        <h1 className="text-3xl font-light">Poykee</h1>
-        <p className="mb-8 mt-2 text-neutral-500">Administration</p>
-
-        {error && (
-          <p className="mb-5 bg-red-50 p-3 text-sm text-red-700">
-            {error}
-          </p>
-        )}
-
-        <form onSubmit={login} className="space-y-5">
-          <input
-            type="email"
-            required
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder="Email"
-            className="w-full border p-3"
-          />
-
-          <input
-            type="password"
-            required
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            placeholder="Password"
-            className="w-full border p-3"
-          />
-
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full bg-black px-6 py-3 text-white disabled:opacity-50"
-          >
-            {loading ? "Signing in..." : "Log in"}
-          </button>
-        </form>
-      </div>
-    </main>
-  );
+export const dynamic = "force-dynamic";
+export const metadata: Metadata = { title:"Administration sign in",robots:{index:false,follow:false} };
+export default async function AdminLogin({ searchParams }: { searchParams: Promise<{ denied?: string }> }) {
+  const actor = await getActor();
+  if (actor?.role === "admin") redirect("/poykee-admin");
+  const denied = (await searchParams).denied === "1";
+  return <main className="min-h-screen bg-[#f8f7f4] px-4 py-10 text-neutral-950 sm:px-6 sm:py-20">
+    <div className="mx-auto max-w-md rounded-lg border border-[#c6d2c7] bg-white p-5 shadow-sm sm:p-8">
+      <p className="text-xs uppercase tracking-[0.2em] text-[#496254]">Poykee</p>
+      <h1 className="mt-3 text-3xl font-light">Administration</h1>
+      <p className="mt-3 text-sm leading-6 text-neutral-600">Sign in with your authorized administrator account.</p>
+      <TradeLoginForm mode="admin" key={denied?"denied":"login"} denied={denied}/>
+    </div>
+  </main>;
 }

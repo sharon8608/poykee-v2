@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 
 export default async function IntegrationsPage() {
   if (!(await isAdmin())) {
-    redirect("/poykee-admin");
+    redirect("/poykee-admin/login?denied=1");
   }
 
   const supabase = createClient(

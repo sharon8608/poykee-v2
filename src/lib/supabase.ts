@@ -1,12 +1,14 @@
+import "server-only";
 import { createClient } from "@supabase/supabase-js";
+import { requireAdmin } from "@/lib/auth/server";
 
-// Do not initialize a database client during Next.js build-time module loading.
-// Preview deployments may intentionally omit production credentials.
-export function getSupabase() {
+export async function getAdminSupabase() {
+  await requireAdmin();
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  if (!url || !key) throw new Error("Supabase configuration unavailable");
+  const key = process.env.SUPABASE_SECRET_KEY;
+  if (!url || !key) throw new Error("Admin database unavailable");
   return createClient(url, key, {
-    auth: { persistSession: false, autoRefreshToken: false }
+    auth: { persistSession: false, autoRefreshToken: false },
+    global: { fetch: (input, init) => fetch(input, { ...init, cache: "no-store" }) }
   });
 }

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import {legacyCheckoutPaused} from "@/lib/checkout/flags";
 import { createClient } from "@supabase/supabase-js";
 
 const PAYPAL_BASE = "https://api-m.paypal.com";
@@ -24,6 +25,7 @@ async function getPayPalToken() {
 }
 
 export async function POST(request: Request) {
+  if(legacyCheckoutPaused())return NextResponse.json({error:"Direct checkout temporarily paused; please contact Poykee."},{status:503});
   try {
     const { orderId, productId } = await request.json();
 

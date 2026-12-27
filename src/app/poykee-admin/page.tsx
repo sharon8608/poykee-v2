@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { getSupabase } from "@/lib/supabase";
+import { getAdminSupabase } from "@/lib/supabase";
 
 export const dynamic = "force-dynamic";
 
@@ -11,7 +11,7 @@ export default async function AdminPage({
   const { q } = await searchParams;
   const search = q?.trim() || "";
 
-  let query = getSupabase()
+  let query = (await getAdminSupabase())
     .from("products")
     .select("id, title, slug, price, image_url, category, inventory, published")
     .order("created_at", { ascending: false })
@@ -35,7 +35,10 @@ export default async function AdminPage({
             <h1 className="text-4xl font-light">Poykee Admin</h1>
             <p className="mt-2 text-neutral-500">Manage your products</p>
           </div>
-          <Link href="/" className="text-sm underline">View website</Link>
+          <div className="flex flex-wrap gap-4">
+            <Link href="/poykee-admin/trade" className="text-sm underline">Trade enquiries</Link>
+            <Link href="/" className="text-sm underline">View website</Link>
+          </div>
         </div>
 
         <form className="mb-6 flex gap-3">
@@ -57,7 +60,7 @@ export default async function AdminPage({
           Showing {products?.length || 0} products
         </p>
 
-        <div className="overflow-hidden rounded-xl border bg-white">
+        <div className="overflow-x-auto rounded-xl border bg-white">
           <table className="w-full text-left text-sm">
             <thead className="bg-neutral-100">
               <tr>

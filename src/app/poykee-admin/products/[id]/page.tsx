@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { getSupabase } from "@/lib/supabase";
+import { getAdminSupabase } from "@/lib/supabase";
 
 export const dynamic = "force-dynamic";
 
@@ -13,7 +13,7 @@ async function updateProduct(formData: FormData) {
   const inventory = Number(formData.get("inventory") || 0);
   const published = formData.get("published") === "on";
 
-  await getSupabase()
+  await (await getAdminSupabase())
     .from("products")
     .update({ title, description, price, inventory, published })
     .eq("id", id);
@@ -26,7 +26,7 @@ async function deleteProduct(formData: FormData) {
 
   const id = String(formData.get("id"));
 
-  await getSupabase().from("products").delete().eq("id", id);
+  await (await getAdminSupabase()).from("products").delete().eq("id", id);
 
   redirect("/poykee-admin");
 }
@@ -38,7 +38,7 @@ export default async function EditProductPage({
 }) {
   const { id } = await params;
 
-  const { data: product, error } = await getSupabase()
+  const { data: product, error } = await (await getAdminSupabase())
     .from("products")
     .select("*")
     .eq("id", id)
