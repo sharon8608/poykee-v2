@@ -97,3 +97,22 @@ full cleared-amount acknowledgement, and synthetic sold inventory. It checks
 horizontal fit on phone, tablet and desktop checkout sizes. PayPal credentials
 are deliberately absent, so provider capture is not exercised. No production
 deployment, emailing, real marketplace inventory updates or payment.
+
+### PayPal completion notification (disabled unless explicitly configured)
+The new `POST /api/paypal/webhook` receives completion notifications only.
+It verifies the original event via PayPal's authenticated signature verification
+API using the registered webhook ID, independently retrieves the provider order,
+checks the merchant, exact amount/currency, shipping address, internal reference
+and complete capture ID, then reuses the idempotent SQL settlement. It never
+starts a capture, creates a new order, sends an email or changes marketplace
+listings. Unknown verified order IDs are ignored (e.g. legacy checkout);
+unverified or uncertain outcomes never settle. Pending, declined, refunded,
+disputed and other events do not mark paid or release stock. Refunds and
+disputes remain manual reconciliation tasks.
+For a separate approved sandbox only, register the HTTPS endpoint for
+`PAYMENT.CAPTURE.COMPLETED` in the sandbox app, set the server-only
+`POYKEE_PAYPAL_WEBHOOK_ID`, then `POYKEE_PAYPAL_WEBHOOK_ENABLED=true`.
+Both are additional to the sandbox credentials and existing checkout flags.
+Keep this flag false until real Sandbox signature delivery and retries have
+been tested. Do not use the public production URL or live credentials for tests.
+PayPal documentation: https://developer.paypal.com/api/rest/webhooks/rest/

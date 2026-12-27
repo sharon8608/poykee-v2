@@ -44,7 +44,7 @@ const configured={
   POYKEE_CATALOGUE_CHECKOUT_ENABLED:"true",POYKEE_BANK_SETTINGS_ENABLED:"true",
   POYKEE_NEGOTIATED_PAYPAL_MODE:"",POYKEE_NEGOTIATED_PAYPAL_CLIENT_ID:"",
   POYKEE_NEGOTIATED_PAYPAL_CLIENT_SECRET:"",POYKEE_NEGOTIATED_PAYPAL_MERCHANT_ID:"",
-  POYKEE_NEGOTIATED_PAYPAL_LIVE_APPROVED:"false",PAYPAL_CLIENT_ID:"",PAYPAL_CLIENT_SECRET:"",
+  POYKEE_NEGOTIATED_PAYPAL_LIVE_APPROVED:"false",POYKEE_PAYPAL_WEBHOOK_ENABLED:"false",POYKEE_PAYPAL_WEBHOOK_ID:"",PAYPAL_CLIENT_ID:"",PAYPAL_CLIENT_SECRET:"",
   VERCEL:"",VERCEL_ENV:"",VERCEL_GIT_COMMIT_REF:"",POYKEE_PREVIEW_STAGING_APPROVED:"false",
   NEXT_TELEMETRY_DISABLED:"1"
 };
@@ -61,6 +61,8 @@ try{
     await sleep(500);
   }
   assert.ok(ready,"Local app unavailable");
+  const disabledWebhook=await fetch(origin+"/api/paypal/webhook",{method:"POST",headers:{"content-type":"application/json"},body:"{}"});
+  assert.equal(disabledWebhook.status,503,"unconfigured webhook must be disabled");
   browser=await chromium.launch({headless:true});
   async function newPage(viewport){
     const ctx=await browser.newContext({viewport,serviceWorkers:"block"});

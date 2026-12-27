@@ -1,4 +1,5 @@
 import "server-only";
+import type {WebhookVerification} from "./webhook-model";
 import {paypalConfig} from "./payment-config";
 import {paypalCreatePayload,inspectPayPalOrder,providerIdValid,type PaymentExpectation} from "./paypal-model";
 export async function paypalClient(){
@@ -30,5 +31,13 @@ export async function paypalClient(){
     // callers preserve the hold and verify the provider order before retrying.
     if(!response.ok)throw new Error("PayPal capture pending");
   }
-  return {details,create,capture,inspect:(data:unknown,order:PaymentExpectation,id?:string)=>inspectPayPalOrder(data,order,merchantId,id)};
+  async function verifyWebhook(verification:WebhookVerification){
+    const response=await fetch(base+"/v1/notifications/verify-webhook-signature",{method:"POST",headers,body:JSON.stringify(verification),cache:"no-store",signal:AbortSignal.timeout(15000)});
+    if(!response.ok)throw new Error("Webhook signature verification unavailable");
+    const data=await response.json();
+    if(data.verification_status==="SUCCESS")return true;
+    if(data.verification_status==="FAILURE")return false;
+    throw new Error("Unexpected signature verification result");
+  }
+  return {details,create,capture,verifyWebhook,inspect:(data:unknown,order:PaymentExpectation,id?:string)=>inspectPayPalOrder(data,order,merchantId,id)};
 }
