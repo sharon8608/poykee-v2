@@ -44,7 +44,7 @@ jobs:
           docker exec -u postgres "$PG_SERVICE" createdb poykee_staging_bootstrap_ci
           docker exec -u postgres "$PG_SERVICE" psql -X -v ON_ERROR_STOP=1 -d poykee_staging_bootstrap_ci -c "create schema auth; create table auth.users(id uuid primary key,email text,email_confirmed_at timestamptz,raw_app_meta_data jsonb);"
           docker exec -u postgres "$PG_SERVICE" psql -X -v ON_ERROR_STOP=1 -d poykee_staging_bootstrap_ci -f /tmp/poykee-test/supabase/staging/20261227_fresh_test_catalog.sql
-          for name in 20261227_trade_portal 20261227_verified_stock_and_match_review 20261227_negotiation 20261227_negotiated_checkout 20261227_unified_checkout_and_bank; do
+          for name in 20261227_trade_portal 20261227_verified_stock_and_match_review 20261227_negotiation 20261227_negotiated_checkout 20261227_bank_configuration_only 20261227_unified_checkout_and_bank; do
             docker exec -u postgres "$PG_SERVICE" psql -X -v ON_ERROR_STOP=1 -d poykee_staging_bootstrap_ci -f "/tmp/poykee-test/supabase/drafts/$name.sql"
           done
           if docker exec -u postgres "$PG_SERVICE" psql -X -v ON_ERROR_STOP=1 -d poykee_staging_bootstrap_ci -f /tmp/poykee-test/supabase/staging/20261227_fresh_test_catalog.sql; then

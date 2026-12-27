@@ -1,6 +1,7 @@
 -- Disposable database only; prior fixtures guard database name.
 \set ON_ERROR_STOP on
 \ir negotiated-checkout-db.integration.sql
+\ir ../supabase/drafts/20261227_bank_configuration_only.sql
 \ir ../supabase/drafts/20261227_unified_checkout_and_bank.sql
 begin;
 insert into auth.users values

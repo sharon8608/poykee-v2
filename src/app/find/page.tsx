@@ -1,4 +1,4 @@
-import { getT } from "@/lib/i18n/server";
+import { getLocale, getT } from "@/lib/i18n/server";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
@@ -23,6 +23,7 @@ const dollars = new Intl.NumberFormat("en-US", { style: "currency", currency: "U
 
 export default async function FindPage({ searchParams }: { searchParams: Promise<Params> }) {
   const t=await getT();
+  const locale=await getLocale();
   const params = await searchParams;
   const q = value(params.q).slice(0, 240);
   const type = value(params.type).slice(0, 30);
@@ -59,6 +60,7 @@ export default async function FindPage({ searchParams }: { searchParams: Promise
           <p className="mt-4 max-w-2xl text-base leading-7 text-neutral-700 md:text-lg">
             {t("Tell us what you are looking for. Explore matching works from our online collection, whether you collect, decorate or buy for your shop.")}
           </p>
+          <Link href="/assistant" className="mt-5 inline-flex min-h-12 items-center rounded bg-[#783b46] px-5 py-3 text-sm font-medium text-white">{locale==="fr"?"Discuter avec mon marchand d’art":"Chat with my art concierge"}</Link>
           <form method="get" action="/find" className="mt-6 rounded-lg border border-[#d6d6d6] bg-white p-4 shadow-sm sm:p-5 md:p-7">
             <label htmlFor="finder-query" className="block text-sm font-medium">{t("Describe your search (English or French)")}</label>
             <textarea id="finder-query" name="q" defaultValue={q} maxLength={240} rows={2}

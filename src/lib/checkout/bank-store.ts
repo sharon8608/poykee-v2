@@ -3,9 +3,10 @@ import {previewLocked} from "../preview-safety";
 import {createClient} from "@supabase/supabase-js";
 import {requireAdmin} from "@/lib/auth/server";
 import {getAdminSupabase} from "@/lib/supabase";
+import {negotiatedCheckoutEnabled} from "./flags";
 import {currencyValid,type Currency} from "./model";
 import {bankSummary,parseBankSettings,type BankAccount,type BankSummary} from "./bank-model";
-export function bankSettingsEnabled(){return !previewLocked()&&process.env.POYKEE_BANK_SETTINGS_ENABLED==="true";}
+export function bankSettingsEnabled(){return !previewLocked()&&negotiatedCheckoutEnabled()&&process.env.POYKEE_BANK_SETTINGS_ENABLED==="true";}
 function db(){
   const url=process.env.NEXT_PUBLIC_SUPABASE_URL,key=process.env.SUPABASE_SECRET_KEY;
   if(!url||!key)throw new Error("Bank configuration unavailable");
@@ -22,7 +23,7 @@ export async function bankAvailable(currency:Currency):Promise<boolean>{
 }
 export async function adminBankSummaries():Promise<BankSummary[]|null>{
   await requireAdmin();
-  if(!bankSettingsEnabled())return [];
+  if(previewLocked())return null;
   try{
     const client=await getAdminSupabase();
     const result=await client.from("poykee_bank_accounts").select("currency,country,enabled,revision,details,updated_at").order("currency");
@@ -32,16 +33,16 @@ export async function adminBankSummaries():Promise<BankSummary[]|null>{
 }
 export async function saveBankSettings(value:unknown):Promise<boolean>{
   const actor=await requireAdmin(),input=parseBankSettings(value);
-  if(!bankSettingsEnabled()||!input)return false;
+  if(previewLocked()||!input)return false;
   try{
     const client=await getAdminSupabase();
-    const r=await client.rpc("poykee_save_bank_account",{p_admin:actor.id,p_currency:input.currency,p_country:input.country,p_revision:input.revision,p_details:input.details,p_enabled:input.enabled});
+    const r=await client.rpc("poykee_save_bank_account",{p_admin:actor.id,p_currency:input.currency,p_country:input.country,p_revision:input.revision,p_details:input.details,p_enabled:bankSettingsEnabled()&&input.enabled});
     return !r.error&&r.data?.code==="ok";
   }catch{return false;}
 }
 export async function disableBankAccount(currency:unknown,revision:number):Promise<boolean>{
   const actor=await requireAdmin();
-  if(!bankSettingsEnabled()||!currencyValid(currency)||!Number.isSafeInteger(revision)||revision<1)return false;
+  if(previewLocked()||!currencyValid(currency)||!Number.isSafeInteger(revision)||revision<1)return false;
   try{
     const client=await getAdminSupabase();
     const r=await client.rpc("poykee_disable_bank_account",{p_admin:actor.id,p_currency:currency,p_revision:revision});

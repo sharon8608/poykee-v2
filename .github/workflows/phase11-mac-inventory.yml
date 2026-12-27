@@ -1,0 +1,54 @@
+name: Phase 11 isolated inventory, bank configuration and concierge
+on:
+  push:
+    branches: [phase11-mac-inventory]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  unit-and-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: npm ci
+      - run: node --test tests/*.test.mjs
+      - run: npx tsc --noEmit
+  postgres-isolated:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: disposable-synthetic-only
+          POSTGRES_DB: poykee_mac_test_ci
+        options: >-
+          --health-cmd "pg_isready -U postgres -d poykee_mac_test_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Validate independent import, bank and quota (synthetic data only)
+        env:
+          PG_SERVICE: ${{ job.services.postgres.id }}
+        run: |
+          docker exec -u postgres "$PG_SERVICE" mkdir -p /tmp/poykee-test
+          docker cp tests "$PG_SERVICE:/tmp/poykee-test/tests"
+          docker cp supabase "$PG_SERVICE:/tmp/poykee-test/supabase"
+          docker exec -u postgres "$PG_SERVICE" psql -X -v ON_ERROR_STOP=1 -d poykee_mac_test_ci -f /tmp/poykee-test/tests/mac-inventory-db.integration.sql
+      - name: Recheck existing negotiated checkout and bank handoff
+        env:
+          PG_SERVICE: ${{ job.services.postgres.id }}
+        run: |
+          docker exec -u postgres "$PG_SERVICE" createdb poykee_negotiation_test_phase11
+          docker exec -u postgres "$PG_SERVICE" psql -X -v ON_ERROR_STOP=1 -d poykee_negotiation_test_phase11 -f /tmp/poykee-test/tests/unified-checkout-db.integration.sql
