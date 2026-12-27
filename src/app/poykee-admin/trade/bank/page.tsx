@@ -15,7 +15,7 @@ async function update(form:FormData){
   if(form.get("confirm")==="on"){
     if(form.get("action")==="disable")ok=await disableBankAccount(currency,revision);
     else if(form.get("action")==="replace")ok=await saveBankSettings({currency,revision,country:String(form.get("country")??"").trim().toUpperCase(),enabled:form.get("enabled")==="on",
-      details:Object.fromEntries(["beneficiary","bank","account","swift","routing"].map(k=>[k,String(form.get(k)??"").trim()]))});
+      details:{...Object.fromEntries(["beneficiary","bank","account","swift","routing"].map(k=>[k,String(form.get(k)??"").trim()])),...(form.get("network")?{network:String(form.get("network"))}:{}),...(form.get("account_type")?{account_type:String(form.get("account_type"))}:{})}});
   }
   redirect("/poykee-admin/trade/bank?result="+(ok?"saved":"error"));
 }
@@ -34,6 +34,8 @@ function Settings({currency,current,canEnable}:{currency:Currency;current?:BankS
       <label className="block text-sm font-medium">IBAN / numéro de compte<input name="account" required maxLength={60} className={field} spellCheck={false}/></label>
       <label className="block text-sm font-medium">SWIFT / BIC (si fourni)<input name="swift" maxLength={11} className={field} spellCheck={false}/></label>
       <label className="block text-sm font-medium">Routing ABA / code bancaire (si fourni)<input name="routing" maxLength={60} placeholder={currency==="USD"?"ABA routing number (ACH)":"Code bancaire local, si indiqué"} className={field} spellCheck={false}/></label>
+      <label className="block text-sm font-medium">Réseau autorisé (selon Payoneer)<select name="network" required className={field} defaultValue=""><option value="" disabled>Choisir selon le compte</option><option value="ACH">ACH · États-Unis</option><option value="SEPA">SEPA · Europe</option><option value="SWIFT">SWIFT · international</option><option value="Other">Autre virement bancaire</option></select></label>
+      <label className="block text-sm font-medium">Type de compte (si indiqué)<select name="account_type" className={field} defaultValue=""><option value="">Non indiqué</option><option value="Checking">Checking / courant</option><option value="Savings">Savings / épargne</option><option value="Other">Autre</option></select></label>
       <label className="flex min-h-11 items-center gap-3 text-sm"><input type="checkbox" name="enabled" defaultChecked={false} disabled={!canEnable} className="size-5 shrink-0"/>{canEnable?"Activer pour les paiements professionnels en "+currency:"Enregistrement privé uniquement : paiements désactivés."}</label>
       <label className="flex min-h-11 items-center gap-3 text-sm"><input type="checkbox" name="confirm" required className="size-5 shrink-0"/>J’ai vérifié les coordonnées dans Payoneer ou auprès de la banque de réception, ainsi que les modes de virement autorisés.</label>
       <button className="min-h-12 w-full rounded bg-[#171717] px-4 font-medium text-white">Enregistrer les coordonnées</button>

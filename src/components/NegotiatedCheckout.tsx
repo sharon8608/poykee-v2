@@ -75,7 +75,7 @@ export default function NegotiatedCheckout({order,paypalClientId,bankAvailable}:
       <h3 className="font-medium">Bank transfer instructions</h3>
       <p className="text-sm">Send exactly {displayMoney(order.total_cents,order.currency)} in {order.currency}, using this reference:</p>
       <p className="break-all font-mono text-sm font-medium">{paymentReference(order.id)}</p>
-      <dl className="space-y-2 text-sm">{Object.entries(order.bank_details).filter(([,v])=>v).map(([key,value])=><div key={key}><dt className="text-xs capitalize text-neutral-600">{key==="account"?"Account / IBAN":key==="swift"?"SWIFT / BIC":key}</dt><dd className="mt-1 break-all font-medium">{value}</dd></div>)}</dl>
+      <dl className="space-y-2 text-sm">{Object.entries(order.bank_details).filter(([,v])=>v).map(([key,value])=><div key={key}><dt className="text-xs capitalize text-neutral-600">{key==="account"?"Account / IBAN":key==="swift"?"SWIFT / BIC":key==="network"?"Transfer network":key==="account_type"?"Account type":key}</dt><dd className="mt-1 break-all font-medium">{value}</dd></div>)}</dl>
       <p className="text-sm">Awaiting cleared funds. We will mark the order paid only after receipt of the full amount.</p>
     </div>}
     {order.method==="paypal"&&!paid&&order.status!=="cancelled"&&paypalClientId&&<div className="space-y-3">

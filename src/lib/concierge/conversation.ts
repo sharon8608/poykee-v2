@@ -66,7 +66,7 @@ export function converse(args:{messages:string[];focusId:string|null;products:Pr
     const m=messages[i];if(classify(m)!=="search")continue;
     if(/^(?:new search|nouvelle recherche|start over|recommencer)\b/i.test(m)){criteria=null;size=null;}
     const current=extractSize(tidy(m));
-    const check=current.query?criteria?refineCriteria(criteria,current.query):parseCriteria(current.query):null;
+    const check:Criteria|null=current.query?criteria?refineCriteria(criteria,current.query):parseCriteria(current.query):null;
     if(check?.issue){if(i===messages.length-1)issue=check.issue;continue;}
     if(check)criteria=check;if(current.size)size=current.size;
   }

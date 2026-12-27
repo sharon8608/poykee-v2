@@ -21,7 +21,7 @@ language plpgsql immutable set search_path='' as $$
 begin
   if d is null or jsonb_typeof(d)<>'object' then return false; end if;
   return (d ?& array['beneficiary','bank','account','swift','routing'])
-    and (select count(*) from jsonb_object_keys(d))=5
+    and not exists(select 1 from jsonb_object_keys(d) k where k not in ('beneficiary','bank','account','swift','routing','network','account_type'))
     and not exists(select 1 from jsonb_each(d) e where jsonb_typeof(e.value)<>'string'
       or char_length(e.value#>>'{}')>120 or (e.value#>>'{}')~'[[:cntrl:]]')
     and coalesce(trim(d->>'beneficiary'),'')<>'' and coalesce(trim(d->>'bank'),'')<>''
@@ -29,7 +29,12 @@ begin
     and char_length(regexp_replace(coalesce(d->>'account',''),'[ -]','','g'))>=4
     and (d->>'swift'='' or d->>'swift'~'^[A-Z0-9]{8}([A-Z0-9]{3})?$')
     and char_length(d->>'routing')<=60
-    and (trim(d->>'swift')<>'' or trim(d->>'routing')<>'');
+    and (trim(d->>'swift')<>'' or trim(d->>'routing')<>'' or d->>'network'='SEPA')
+    and (not (d ? 'network') or d->>'network' in ('ACH','SEPA','SWIFT','Other'))
+    and (not (d ? 'account_type') or d->>'account_type' in ('Checking','Savings','Other'))
+    and (d->>'network' is distinct from 'ACH' or d->>'routing'~'^[0-9]{9}$')
+    and (d->>'network' is distinct from 'SWIFT' or trim(d->>'swift')<>'')
+    and (d->>'network' is distinct from 'SEPA' or upper(replace(d->>'account',' ',''))~'^[A-Z]{2}[0-9]{2}[A-Z0-9]{10,30}$');
 end; $$;
 alter table public.poykee_bank_accounts add check(public.poykee_valid_bank_details(details));
 

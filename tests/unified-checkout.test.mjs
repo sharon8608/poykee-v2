@@ -31,3 +31,12 @@ test("existing bank account is masked; retail cannot select a bank even when con
   assert.equal(paymentMethodAllowed("trade","bank_transfer",false,true),false);
   assert.equal(paymentMethodAllowed("trade","bank_transfer",true,false),true);
 });
+
+test("Payoneer instructions preserve exact transfer network without guessing",()=>{
+ const ach={...config,details:{...details,swift:"",routing:"000000000",network:"ACH",account_type:"Checking"}};
+ assert.deepEqual(parseBankSettings(ach),ach);
+ assert.equal(parseBankSettings({...ach,details:{...ach.details,routing:"123"}}),null);
+ const sepa={...config,currency:"EUR",country:"DE",details:{...details,account:"DE00123456789012345678",swift:"",routing:"",network:"SEPA"}};
+ assert.deepEqual(parseBankSettings(sepa),sepa);
+ assert.equal(parseBankSettings({...sepa,details:{...sepa.details,account:"INVALID"}}),null);
+});

@@ -5,7 +5,7 @@ export type Currency="USD"|"EUR";
 export type Method="paypal"|"bank_transfer";
 export type OrderStatus="awaiting_method"|"awaiting_transfer"|"paypal_pending"|"paypal_creating"|"paypal_ready"|"paypal_capturing"|"paid"|"paid_review"|"cancelled";
 export type DeliveryAddress={name:string;line1:string;line2:string;city:string;region:string;postal:string;country:string};
-export type BankInstructions={beneficiary:string;bank:string;account:string;swift:string;routing:string};
+export type BankInstructions={beneficiary:string;bank:string;account:string;swift:string;routing:string;network?:string;account_type?:string};
 export type Order={id:string;session_id:string;item_names:string[];profile:"retail"|"trade";currency:Currency;artwork_cents:number;shipping_cents:number;tax_cents:number;total_cents:number;status:OrderStatus;method:Method|null;delivery:DeliveryAddress;expires_at:string;created_at:string;paid_at:string|null;bank_details:BankInstructions|null};
 const obj=(a:unknown):a is Record<string,unknown>=>!!a&&typeof a==="object"&&!Array.isArray(a);
 const exact=(a:Record<string,unknown>,keys:string[])=>Object.keys(a).length===keys.length&&keys.every(k=>Object.hasOwn(a,k));
@@ -32,11 +32,15 @@ export function parseDelivery(v:unknown):DeliveryAddress|null{
   return {name:v.name.trim(),line1:v.line1.trim(),line2:v.line2.trim(),city:v.city.trim(),region:v.region.trim(),postal:v.postal.trim(),country:v.country};
 }
 export function parseBank(v:unknown):BankInstructions|null{
-  if(!obj(v)||!exact(v,["beneficiary","bank","account","swift","routing"])||
+  if(!obj(v)||!["beneficiary","bank","account","swift","routing"].every(k=>Object.hasOwn(v,k))||Object.keys(v).some(k=>!["beneficiary","bank","account","swift","routing","network","account_type"].includes(k))||
     !bounded(v.beneficiary,120)||!bounded(v.bank,120)||!bounded(v.account,60)||!bounded(v.swift,11,false)||!bounded(v.routing,60,false)||
-    !(/^[A-Z0-9 -]{4,60}$/i).test(v.account)||v.account.replace(/[ -]/g,"").length<4||(!v.swift.trim()&&!v.routing.trim())||
-    (v.swift!==""&&!(/^[A-Z0-9]{8}([A-Z0-9]{3})?$/i).test(v.swift)))return null;
-  return {beneficiary:v.beneficiary.trim(),bank:v.bank.trim(),account:v.account.trim(),swift:v.swift.trim().toUpperCase(),routing:v.routing.trim()};
+    !(/^[A-Z0-9 -]{4,60}$/i).test(v.account)||v.account.replace(/[ -]/g,"").length<4||(!v.swift.trim()&&!v.routing.trim()&&v.network!=="SEPA")||
+    (v.swift!==""&&!(/^[A-Z0-9]{8}([A-Z0-9]{3})?$/i).test(v.swift))||
+    (v.network!==undefined&&!(typeof v.network==="string"&&["ACH","SEPA","SWIFT","Other"].includes(v.network)))||
+    (v.network==="ACH"&&!/^\d{9}$/.test(v.routing))||(v.network==="SWIFT"&&!v.swift)||
+    (v.network==="SEPA"&&!/^[A-Z]{2}\d{2}[A-Z0-9]{10,30}$/i.test(v.account.replace(/ /g,"")))||
+    (v.account_type!==undefined&&!(typeof v.account_type==="string"&&["Checking","Savings","Other"].includes(v.account_type))))return null;
+  return {beneficiary:v.beneficiary.trim(),bank:v.bank.trim(),account:v.account.trim(),swift:v.swift.trim().toUpperCase(),routing:v.routing.trim(),...(typeof v.network==="string"?{network:v.network}:{}),...(typeof v.account_type==="string"?{account_type:v.account_type}:{})};
 }
 export type CheckoutInput={action:"catalogue_purchase";ids:string[];expectedCents:number}|{action:"delivery";sessionId:string;delivery:DeliveryAddress}|{action:"choose";orderId:string;method:Method}|{action:"paypal_create"|"paypal_capture";orderId:string};
 export function parseCheckoutInput(v:unknown):CheckoutInput|null{
