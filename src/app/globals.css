@@ -24,3 +24,30 @@ main input:not([type=hidden]):not([type=checkbox]), main select, main textarea {
 .language-switch button { min-height:42px; min-width:38px; font-size:11px; color:#555; font-weight:500; }
 .language-switch button.active { background:#171717; color:white; }
 @media (prefers-reduced-motion:reduce) { *, *::before, *::after { transition:none!important; scroll-behavior:auto!important; } }
+
+/* Quiet, monochrome gallery backdrop: no artwork imagery in the hero. */
+.poykee-hero {
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+  background:linear-gradient(115deg,#efefef 0%,#fafafa 31%,#fdfdfd 62%,#eeeeee 100%);
+}
+.poykee-hero-content { position:relative; z-index:1; }
+.poykee-hero::before, .poykee-hero::after {
+  content:"";
+  position:absolute;
+  z-index:0;
+  pointer-events:none;
+  width:clamp(170px,24vw,350px);
+  height:clamp(300px,35vw,520px);
+  border:1px solid #17171722;
+  border-radius:50% 50% 0 0;
+  box-shadow:inset 0 0 0 9px #ffffff88, inset 0 0 0 10px #17171714,
+    inset 0 0 0 22px #ffffff88, inset 0 0 0 23px #1717170e;
+}
+.poykee-hero::before { left:-6%; bottom:-42%; transform:rotate(22deg); }
+.poykee-hero::after { right:-6%; top:-46%; transform:rotate(202deg); }
+@media (max-width: 767px) {
+  .poykee-hero::before { left:-110px; bottom:-48%; opacity:.55; }
+  .poykee-hero::after { right:-110px; top:-48%; opacity:.55; }
+}

@@ -14,3 +14,15 @@ test("the supplied brand asset is WebP and a real logo is used",()=>{
   const header=readFileSync(new URL("../src/components/SiteHeader.tsx",import.meta.url),"utf8");
   assert.match(header,/\/poykee-logo\.webp/);assert.match(header,/href="\/account"/);
 });
+test("homepage hero is an artwork-free monochrome background in either locale",()=>{
+  const home=readFileSync(new URL("../src/app/page.tsx",import.meta.url),"utf8");
+  const css=readFileSync(new URL("../src/app/globals.css",import.meta.url),"utf8");
+  const hero=home.slice(home.indexOf('<section className="poykee-hero'),home.indexOf('<section className="border-b border-neutral-200">'));
+  assert.match(hero,/poykee-hero-content/);
+  assert.match(hero,/href="\/products"/);assert.match(hero,/href="\/find"/);
+  assert.doesNotMatch(hero,/<Image|<img|imageUrls|background-image|url\(/);
+  assert.match(css,/\.poykee-hero \{/);
+  assert.match(css,/\.poykee-hero::before, \.poykee-hero::after/);
+  assert.doesNotMatch(css,/\.poykee-hero[^}]*url\(/);
+  assert.match(home,/<ProductGrid products=\{products\}/);
+});
