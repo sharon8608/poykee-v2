@@ -1,0 +1,53 @@
+name: Phase 7 disposable database integration
+on:
+  push:
+    branches: [phase7-preview]
+    paths:
+      - ".github/workflows/phase7-db-integration.yml"
+      - "tests/*-db.integration.sql"
+      - "supabase/drafts/**"
+      - "supabase/staging/**"
+permissions:
+  contents: read
+jobs:
+  postgres:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: disposable-synthetic-only
+          POSTGRES_DB: poykee_negotiation_test_ci
+        options: >-
+          --health-cmd "pg_isready -U postgres -d poykee_negotiation_test_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Run isolated checkout migration integration assertions
+        env:
+          PG_SERVICE: ${{ job.services.postgres.id }}
+        run: |
+          docker exec -u postgres "$PG_SERVICE" mkdir -p /tmp/poykee-test
+          docker cp tests "$PG_SERVICE:/tmp/poykee-test/tests"
+          docker cp supabase "$PG_SERVICE:/tmp/poykee-test/supabase"
+          docker exec -u postgres "$PG_SERVICE" psql -X -v ON_ERROR_STOP=1 -d poykee_negotiation_test_ci -f /tmp/poykee-test/tests/unified-checkout-db.integration.sql
+      - name: Verify the fresh test catalog and migration order
+        env:
+          PG_SERVICE: ${{ job.services.postgres.id }}
+        run: |
+          docker exec -u postgres "$PG_SERVICE" createdb poykee_staging_bootstrap_ci
+          docker exec -u postgres "$PG_SERVICE" psql -X -v ON_ERROR_STOP=1 -d poykee_staging_bootstrap_ci -c "create schema auth; create table auth.users(id uuid primary key,email text,email_confirmed_at timestamptz,raw_app_meta_data jsonb);"
+          docker exec -u postgres "$PG_SERVICE" psql -X -v ON_ERROR_STOP=1 -d poykee_staging_bootstrap_ci -f /tmp/poykee-test/supabase/staging/20261227_fresh_test_catalog.sql
+          for name in 20261227_trade_portal 20261227_verified_stock_and_match_review 20261227_negotiation 20261227_negotiated_checkout 20261227_unified_checkout_and_bank; do
+            docker exec -u postgres "$PG_SERVICE" psql -X -v ON_ERROR_STOP=1 -d poykee_staging_bootstrap_ci -f "/tmp/poykee-test/supabase/drafts/$name.sql"
+          done
+          if docker exec -u postgres "$PG_SERVICE" psql -X -v ON_ERROR_STOP=1 -d poykee_staging_bootstrap_ci -f /tmp/poykee-test/supabase/staging/20261227_fresh_test_catalog.sql; then
+            echo "Bootstrap should refuse a populated schema" >&2
+            exit 1
+          fi
