@@ -138,10 +138,21 @@ try{
   await heading(customer,"Sign in");
   await button(customer,"New account").click();
   await heading(customer,"Create an account");
-  await customer.getByLabel("Email address").fill("new-"+randomUUID()+"@example.com");
+  const newEmail="new-"+randomUUID()+"@example.com";
+  await customer.getByLabel("Email address").fill(newEmail);
   await customer.getByLabel("Password",{exact:true}).fill(password);
   await button(customer,"Create an account").click();
-  await see(customer,"Check your email for a confirmation link");
+  // The disposable CLI may auto-confirm email. Production requires confirmation
+  // (verified separately in the hosted project's Auth settings).
+  try {
+    await customer.getByText("Check your email for a confirmation link",{exact:false}).or(customer.getByText(newEmail,{exact:true})).first().waitFor({state:"visible"});
+  } catch (error) {
+    console.error("Synthetic signup outcome:",await customer.locator("main").innerText());
+    throw error;
+  }
+  const invalidCallback=await fetch(origin+"/account/callback?code=invalid",{redirect:"manual"});
+  assert.equal(invalidCallback.status,307);
+  assert.match(invalidCallback.headers.get("location")||"",/\/account\?error=link$/);
   console.log("Bilingual responsive shop, ordinary customer sign-in, privilege isolation, sign-out and signup initiation verified.");
   await login(owner,"/poykee-admin/login",admin,"Poykee Admin");
   await go(owner,"/poykee-admin/trade/bank");

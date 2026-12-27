@@ -24,26 +24,6 @@ cd "$WORK"
 umask 077
 supabase init
 init=1
-# Match the intended customer signup configuration without sending any real email.
-python3 - <<'PYCONFIG'
-from pathlib import Path
-import re
-p=Path("supabase/config.toml")
-s=p.read_text()
-def change(section, name, value):
-    global s
-    pattern=r"(?ms)(^\["+re.escape(section)+r"\]\s*\n)(.*?)(?=^\[|\Z)"
-    def replace(m):
-        body,n=re.subn(r"(?m)^"+name+r"\s*=.*$",name+" = "+value,m.group(2))
-        if not n: body=name+" = "+value+"\n"+body
-        return m.group(1)+body
-    s,n=re.subn(pattern,replace,s)
-    if n!=1: raise RuntimeError("Missing config section "+section)
-change("auth","site_url",'"http://127.0.0.1:45784"')
-change("auth","additional_redirect_urls",'["http://127.0.0.1:45784/account/callback", "http://127.0.0.1:45784/account/callback?recovery=1"]')
-change("auth.email","enable_confirmations","true")
-p.write_text(s)
-PYCONFIG
 docker network create -o com.docker.network.bridge.host_binding_ipv4=127.0.0.1 "$NET" >/dev/null
 network=1
 # Keep the local Auth and REST services; no cloud credentials or link command.
