@@ -14,12 +14,12 @@ export default async function Home() {
   return <main className="min-h-screen bg-white text-neutral-950">
     <section className="mx-auto max-w-7xl px-4 py-4 sm:px-6"><CatalogSearch /></section>
     <section className="border-y border-neutral-200 bg-neutral-50">
-      <div className="mx-auto grid max-w-7xl items-center gap-0 md:grid-cols-2">
+      <div className={hero?"mx-auto grid max-w-7xl items-center gap-0 md:grid-cols-2":"mx-auto max-w-3xl text-center"}>
         <div className="px-6 py-12 sm:px-12 sm:py-16 md:px-10 lg:px-20">
           <p className="text-xs font-medium uppercase tracking-[.19em] text-neutral-500">{t("Antique & vintage art")}</p>
           <h1 className="mt-3 text-4xl leading-[1.05] sm:text-5xl lg:text-6xl">{t("The art of collecting.")}</h1>
-          <p className="mt-5 max-w-md text-base leading-7 text-neutral-600">{t("Discover original paintings, drawings, prints and photography, individually selected for collectors and interiors.")}</p>
-          <div className="mt-7 flex flex-wrap gap-3"><Link href="/products" className="btn btn-primary">{t("Explore the collection")}</Link><Link href="/find" className="btn btn-secondary">{t("Find me an artwork")}</Link></div>
+          <p className={"mt-5 max-w-md text-base leading-7 text-neutral-600"+(!hero?" mx-auto":"")}>{t("Discover original paintings, drawings, prints and photography, individually selected for collectors and interiors.")}</p>
+          <div className={"mt-7 flex flex-wrap gap-3"+(!hero?" justify-center":"")}><Link href="/products" className="btn btn-primary">{t("Explore the collection")}</Link><Link href="/find" className="btn btn-secondary">{t("Find me an artwork")}</Link></div>
         </div>
         {hero&&<Link href={"/products/"+encodeURIComponent(hero.slug)} className="relative block min-h-[300px] overflow-hidden bg-neutral-100 md:h-[450px]" aria-label={hero.name}>
           <Image src={hero.imageUrls[0]} alt={hero.name} fill priority sizes="(max-width: 767px) 100vw, 50vw" className="object-contain p-5 sm:p-8"/>

@@ -21,6 +21,6 @@ main input:not([type=hidden]):not([type=checkbox]), main select, main textarea {
 .btn-secondary { background:white; color:#171717; }
 .btn-secondary:hover { background:#efefef; }
 .language-switch { border:1px solid #ddd; border-radius:3px; overflow:hidden; }
-.language-switch button { min-height:36px; min-width:35px; font-size:11px; color:#555; font-weight:500; }
+.language-switch button { min-height:42px; min-width:38px; font-size:11px; color:#555; font-weight:500; }
 .language-switch button.active { background:#171717; color:white; }
 @media (prefers-reduced-motion:reduce) { *, *::before, *::after { transition:none!important; scroll-behavior:auto!important; } }

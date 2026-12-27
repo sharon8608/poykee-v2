@@ -8,7 +8,7 @@ export default async function SiteFooter() {
     <footer className="mt-auto border-t border-neutral-200 bg-neutral-50">
       <div className="mx-auto grid max-w-7xl grid-cols-2 gap-6 px-4 py-10 sm:px-6 md:gap-8 lg:grid-cols-4">
         <div className="col-span-2 lg:col-span-1">
-          <Link href="/" aria-label="Poykee"><Image src="/poykee-logo.webp" width={130} height={50} alt="Poykee" /></Link>
+          <Link href="/" aria-label="Poykee"><Image src="/poykee-logo.webp" width={130} height={50} alt="Poykee" unoptimized /></Link>
           <p className="mt-4 max-w-xs text-sm leading-6 text-neutral-600">
             {t("Curated antique, vintage and original artworks for collectors worldwide.")}
           </p>

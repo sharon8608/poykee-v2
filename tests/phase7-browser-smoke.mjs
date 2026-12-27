@@ -113,6 +113,7 @@ try{
   await heading(customer,"The art of collecting.");
   const logo=customer.locator('header img[alt="Poykee"]');
   assert.equal(await logo.count(),1);
+  await checkViewport(customer,320,812,"New home");
   await checkViewport(customer,375,812,"New home");
   await checkViewport(customer,768,1024,"New home");
   await checkViewport(customer,1440,900,"New home");
@@ -121,7 +122,7 @@ try{
   assert.equal(await customer.locator("html").getAttribute("lang"),"fr");
   await go(customer,"/find?q=religious");
   await heading(customer,"Trouvez-moi une œuvre");
-  await see(customer,"œuvre correspondante");
+  await customer.getByRole("heading",{name:/œuvre[s]? correspondante[s]?/}).waitFor({state:"visible"});
   await go(customer,"/account");
   await heading(customer,"Mon compte");
   await button(customer,"English").click();
