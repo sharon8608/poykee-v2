@@ -25,29 +25,45 @@ main input:not([type=hidden]):not([type=checkbox]), main select, main textarea {
 .language-switch button.active { background:#171717; color:white; }
 @media (prefers-reduced-motion:reduce) { *, *::before, *::after { transition:none!important; scroll-behavior:auto!important; } }
 
-/* Quiet, monochrome gallery backdrop: no artwork imagery in the hero. */
+/* Gallery-white editorial composition with a restrained oxblood accent. */
 .poykee-hero {
-  position:relative;
-  isolation:isolate;
-  overflow:hidden;
-  background:linear-gradient(115deg,#efefef 0%,#fafafa 31%,#fdfdfd 62%,#eeeeee 100%);
+  background:#faf9f7;
+  --poykee-accent:#78383f;
 }
-.poykee-hero-content { position:relative; z-index:1; }
-.poykee-hero::before, .poykee-hero::after {
-  content:"";
-  position:absolute;
-  z-index:0;
-  pointer-events:none;
-  width:clamp(170px,24vw,350px);
-  height:clamp(300px,35vw,520px);
-  border:1px solid #17171722;
-  border-radius:50% 50% 0 0;
-  box-shadow:inset 0 0 0 9px #ffffff88, inset 0 0 0 10px #17171714,
-    inset 0 0 0 22px #ffffff88, inset 0 0 0 23px #1717170e;
+.poykee-hero-content {
+  display:grid;
+  grid-template-columns:minmax(0,1.13fr) minmax(0,.87fr);
+  align-items:center;
+  column-gap:clamp(2rem,7vw,6.5rem);
+  row-gap:clamp(1.25rem,3vw,2.35rem);
 }
-.poykee-hero::before { left:-6%; bottom:-42%; transform:rotate(22deg); }
-.poykee-hero::after { right:-6%; top:-46%; transform:rotate(202deg); }
+.poykee-hero-kicker {
+  grid-column:1/-1;
+  padding-top:1rem;
+  border-top:1px solid var(--poykee-accent);
+  color:var(--poykee-accent);
+  font-size:.72rem;
+  font-weight:600;
+  letter-spacing:.18em;
+  text-transform:uppercase;
+}
+.poykee-hero .poykee-hero-title {
+  font-size:clamp(2.85rem,6.5vw,5.65rem);
+  line-height:.99;
+  letter-spacing:-.055em;
+  text-wrap:balance;
+}
+.poykee-hero-copy { display:grid; gap:1.5rem; max-width:29rem; }
+.poykee-hero .poykee-hero-button {
+  background:var(--poykee-accent);
+  border-color:var(--poykee-accent);
+  color:#fff;
+}
+.poykee-hero .poykee-hero-button:hover { background:#61282e; border-color:#61282e; }
+.poykee-hero-link { display:inline-flex; align-items:center; min-height:44px; font-size:.84rem; font-weight:500; text-decoration:underline; text-underline-offset:5px; }
+.poykee-hero-link:hover { color:var(--poykee-accent); }
 @media (max-width: 767px) {
-  .poykee-hero::before { left:-110px; bottom:-48%; opacity:.55; }
-  .poykee-hero::after { right:-110px; top:-48%; opacity:.55; }
+  .poykee-hero-content { grid-template-columns:minmax(0,1fr); }
+  .poykee-hero .poykee-hero-title { max-width:18ch; font-size:clamp(2.65rem,9vw,4.1rem); text-wrap:balance; }
+  .poykee-hero-copy { gap:1.15rem; }
 }

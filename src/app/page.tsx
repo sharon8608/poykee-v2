@@ -12,11 +12,13 @@ export default async function Home() {
   return <main className="min-h-screen bg-white text-neutral-950">
     <section className="mx-auto max-w-7xl px-4 py-4 sm:px-6"><CatalogSearch /></section>
     <section className="poykee-hero border-y border-neutral-200">
-      <div className="poykee-hero-content mx-auto max-w-3xl px-5 py-14 text-center sm:px-10 sm:py-20 lg:py-24">
-        <p className="text-xs font-medium uppercase tracking-[.19em] text-neutral-500">{t("Antique & vintage art")}</p>
-        <h1 className="mt-4 text-4xl leading-[1.05] sm:text-5xl lg:text-6xl">{t("The art of collecting.")}</h1>
-        <p className="mx-auto mt-5 max-w-lg text-base leading-7 text-neutral-600">{t("Discover original paintings, drawings, prints and photography, individually selected for collectors and interiors.")}</p>
-        <div className="mt-8 flex flex-wrap justify-center gap-3"><Link href="/products" className="btn btn-primary">{t("Explore the collection")}</Link><Link href="/find" className="btn btn-secondary">{t("Find me an artwork")}</Link></div>
+      <div className="poykee-hero-content mx-auto max-w-7xl px-5 py-11 sm:px-10 sm:py-14 lg:px-16 lg:py-16">
+        <p className="poykee-hero-kicker">{t("Antique & vintage art")}</p>
+        <h1 className="poykee-hero-title">{t("The art of collecting.")}</h1>
+        <div className="poykee-hero-copy">
+          <p className="text-base leading-7 text-neutral-600">{t("Discover original paintings, drawings, prints and photography, individually selected for collectors and interiors.")}</p>
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-3"><Link href="/products" className="btn poykee-hero-button">{t("Explore the collection")} <span aria-hidden="true" className="ml-3">↗</span></Link><Link href="/find" className="poykee-hero-link">{t("Find me an artwork")} <span aria-hidden="true" className="ml-1">→</span></Link></div>
+        </div>
       </div>
     </section>
     <section className="border-b border-neutral-200">
