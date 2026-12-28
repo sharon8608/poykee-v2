@@ -22,3 +22,6 @@ Install ONLY 20261227_bank_configuration_only.sql after isolated tests, if expli
 3. Get actual latest Mac export (Israel + France, including already-verified evidence) and run dry simulation. Resolve only flagged ambiguities; do not rescan completed photos.
 4. Review stock migration in isolated database, enable writes only on approved production plan. Validate physical availability separately.
 5. Enable verified stock assistant after verification; test negotiation, reservations, PayPal Sandbox, bank handoff and duplicate-sale protection before enabling commercial payment. Model paid trial is separate.
+
+## Payment configuration follow-up (2026-12-28)
+The independent 20261228_private_bank_addresses.sql migration follows the initial bank configuration, before unified checkout. It preserves previously stored accounts, adds an address-only revisioned admin update and does not enable payments. The bank address is required for new bank payment choices. Only the approved owner of an unexpired order awaiting bank transfer can request its immutable bank instructions from a private no-store endpoint. Do not add bank addresses or account data to catalogue, chat, emails, public assets, analytics or source code.

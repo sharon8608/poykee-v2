@@ -17,13 +17,16 @@ payment, bank configuration, eBay/Etsy operation, message or stock modification.
   than duplicated or overwritten. There is no guest account signup flow yet.
 - Bank account configuration: /poykee-admin/trade/bank (admin only).
   Separate USD and EUR accounts; country, beneficiary, bank name, account/IBAN,
-  SWIFT/BIC and applicable routing. Validated structural fields, explicit
+  SWIFT/BIC, applicable routing, bank address and optional beneficiary address. Validated structural fields, explicit
   activation/verification, version-checked changes, masked account summary,
   no default account. Actual details must be verified by the owner; no
   assumption that the merchant is French or Israeli for a given payment.
   Order step copies the configured account for the currency transactionally
   only on authorized trade choice. Retail or client-supplied bank details
-  cannot be accepted. Existing payment instructions are held unchanged after
+  cannot be accepted. A private, no-store endpoint reveals an immutable snapshot
+  only when the approved professional owns an active, unexpired bank payment
+  request and explicitly opens the instructions. No bank details are serialized
+  in the general order payload. Existing payment instructions are held unchanged after
   replacement/disable; verified full cleared amount must be confirmed manually.
   Configuration is restricted by server admin auth, service-only RPC and RLS;
   not an encryption-at-rest implementation. Do not put bank information in
@@ -47,7 +50,8 @@ payment, bank configuration, eBay/Etsy operation, message or stock modification.
 ## Activation / migration order
 Use a fresh disposable database first. Existing drafts (trade portal, product
 write hardening on actual schema when applicable, verified stock, negotiation,
-negotiated checkout) before 20261227_unified_checkout_and_bank.sql. The added
+negotiated checkout), followed by 20261227_bank_configuration_only.sql and
+20261228_private_bank_addresses.sql, before 20261227_unified_checkout_and_bank.sql. The added
 purchase_kind column is required before deploying this application's negotiation
 pages. Do not enable feature flags or change the real schema until staging,
 cross-channel checks and cutover have been verified.

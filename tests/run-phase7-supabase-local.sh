@@ -33,7 +33,7 @@ supabase status -o env > "$WORK/local.env"
 DB_URL="$(node --env-file="$WORK/local.env" -e 'const u=new URL(process.env.DB_URL);if(u.protocol!=="postgresql:"||u.hostname!=="127.0.0.1"||u.port!=="54322"||u.pathname!=="/postgres")process.exit(1);process.stdout.write(u.href)')"
 node --env-file="$WORK/local.env" -e 'if(process.env.API_URL!=="http://127.0.0.1:54321"||!process.env.ANON_KEY||!process.env.SERVICE_ROLE_KEY)process.exit(1)'
 psql "$DB_URL" -X -v ON_ERROR_STOP=1 -f "$ROOT/supabase/staging/20261227_fresh_test_catalog.sql"
-for name in 20261227_trade_portal 20261227_verified_stock_and_match_review 20261227_negotiation 20261227_negotiated_checkout 20261227_bank_configuration_only 20261227_unified_checkout_and_bank; do
+for name in 20261227_trade_portal 20261227_verified_stock_and_match_review 20261227_negotiation 20261227_negotiated_checkout 20261227_bank_configuration_only 20261228_private_bank_addresses 20261227_unified_checkout_and_bank; do
   psql "$DB_URL" -X -v ON_ERROR_STOP=1 -f "$ROOT/supabase/drafts/$name.sql"
 done
 psql "$DB_URL" -X -v ON_ERROR_STOP=1 <<'SQL'

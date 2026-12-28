@@ -7,10 +7,11 @@ import {validRequestId} from "@/lib/concierge/request-model";
 import {catalogueCheckoutEnabled,negotiatedCheckoutEnabled} from "./flags";
 import {paypalConfig} from "./payment-config";
 import {bankAvailable} from "./bank-store";
-import {paymentMethodAllowed,totalCents,type CheckoutInput,type Order,type DeliveryAddress,type Currency} from "./model";
+import {canRevealBankInstructions} from "./bank-model";
+import {parseBank,paymentMethodAllowed,totalCents,type CheckoutInput,type Order,type DeliveryAddress,type Currency} from "./model";
 import {paypalClient} from "./paypal-server";
 const ORDERS="poykee_orders",DELIVERY="poykee_order_delivery";
-const FIELDS="id,session_id,item_names,profile,currency,artwork_cents,shipping_cents,tax_cents,total_cents,status,method,delivery,expires_at,created_at,paid_at,bank_details";
+const FIELDS="id,session_id,item_names,profile,currency,artwork_cents,shipping_cents,tax_cents,total_cents,status,method,delivery,expires_at,created_at,paid_at";
 type PrivateOrder=Order&{owner_id:string;paypal_order_id:string|null;payment_reference:string|null;received_cents:number|null};
 type DeliveryRecord={delivery:DeliveryAddress;revision:number};
 type Result={code:string;id?:string;status?:string;provider_id?:string};
@@ -36,8 +37,7 @@ export async function buyerCheckoutForSession(sessionId:string){
     const [order,delivery]=await Promise.all([client.from(ORDERS).select(FIELDS).eq("session_id",sessionId).eq("owner_id",actor.id).eq("profile",actor.profile).maybeSingle(),client.from(DELIVERY).select("delivery,revision").eq("session_id",sessionId).eq("owner_id",actor.id).maybeSingle()]);
     if(order.error||delivery.error)return null;
     const record=order.data as unknown as Order|null;
-    // Bank details reach only an approved trade owner with bank selected.
-    if(record&&(actor.profile!=="trade"||record.method!=="bank_transfer"))record.bank_details=null;
+    // General order reads never select or serialize bank details.
     return {order:record,delivery:delivery.data as unknown as DeliveryRecord|null,
       paypalClientId:paypalConfig()?.clientId??null,
       bankAvailable:record?.profile==="trade"&&await bankAvailable(record.currency)};
@@ -157,5 +157,20 @@ export async function adminOrderQueue(){
     const client=await getAdminSupabase();
     const result=await client.from(ORDERS).select("id,session_id,profile,currency,total_cents,status,method,created_at,paid_at").order("created_at",{ascending:false}).limit(100);
     return result.error?null:result.data as unknown as Pick<Order,"id"|"session_id"|"profile"|"currency"|"total_cents"|"status"|"method"|"created_at"|"paid_at">[];
+  }catch{return null;}
+}
+
+// Read an immutable order snapshot only following an explicit checkout request.
+// Never query the account configuration or accept owner/profile values from the browser.
+export async function buyerBankInstructions(orderId:unknown){
+  if(!negotiatedCheckoutEnabled()||!validRequestId(orderId))return null;
+  const actor=await negotiationActor();
+  if(!actor||actor.profile!=="trade")return null;
+  try{
+    const result=await db().from(ORDERS).select("owner_id,profile,method,status,expires_at,bank_details")
+      .eq("id",orderId).eq("owner_id",actor.id).eq("profile","trade").eq("method","bank_transfer")
+      .eq("status","awaiting_transfer").gt("expires_at",new Date().toISOString()).maybeSingle();
+    if(result.error||!result.data||!canRevealBankInstructions(actor,result.data))return null;
+    return parseBank(result.data.bank_details);
   }catch{return null;}
 }

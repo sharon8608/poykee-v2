@@ -156,13 +156,14 @@ try{
   console.log("Bilingual responsive shop, ordinary customer sign-in, privilege isolation, sign-out and signup initiation verified.");
   await login(owner,"/poykee-admin/login",admin,"Poykee Admin");
   await go(owner,"/poykee-admin/trade/bank");
-  await heading(owner,"Bank transfer settings");
-  const usd=owner.locator("section").filter({has:owner.getByRole("heading",{name:"USD bank transfers",exact:true})});
-  const bankForm=usd.locator("form").filter({has:button(owner,"Save securely")});
-  for(const [key,value] of Object.entries({country:"US",beneficiary:"Synthetic UI merchant",bank:"Synthetic UI bank",account:"TESTUI654321",swift:"TESTUS00",routing:""}))await fill(bankForm,key,value);
+  await heading(owner,"Comptes de réception · Payoneer / banque");
+  const usd=owner.locator("section").filter({has:owner.getByRole("heading",{name:"USD · compte de réception",exact:true})});
+  const bankForm=usd.locator("form").filter({has:button(owner,"Enregistrer les coordonnées")});
+  for(const [key,value] of Object.entries({country:"US",beneficiary:"Synthetic UI merchant",bank:"Synthetic UI bank",account:"TESTUI654321",swift:"TESTUS00",routing:"",bank_address:"Synthetic UI bank address"}))await fill(bankForm,key,value);
+  await bankForm.locator('select[name="network"]').selectOption("SWIFT");
   await check(bankForm,"enabled");await check(bankForm,"confirm");
-  await button(usd,"Save securely").click();
-  await see(owner,"Bank configuration saved.");
+  await button(usd,"Enregistrer les coordonnées").click();
+  await see(owner,"Coordonnées enregistrées.");
   assert.equal(await owner.getByText("TESTUI654321",{exact:true}).count(),0,"admin summary exposed the full account");
   await checkViewport(owner,768,1024,"Bank settings");
   await go(owner,"/poykee-admin/trade/pricing?id=ui-fixture-c");
@@ -207,7 +208,10 @@ try{
   await see(professional,"$250.00");
   await button(professional,"Bank transfer — trade accounts").click();
   await heading(professional,"Bank transfer instructions");
+  assert.equal(await professional.getByText("TESTUI654321",{exact:true}).count(),0);
+  await button(professional,"Show secure bank details").click();
   await see(professional,"TESTUI654321");
+  await see(professional,"Synthetic UI bank address");
   for(const [w,h] of [[375,812],[768,1024],[1440,900]])await checkViewport(professional,w,h,"Bank checkout");
   console.log("Negotiated artwork subtotal and full payment amount stored correctly.");
 
@@ -233,6 +237,8 @@ try{
   assert.equal(await button(privateBuyer,"Bank transfer — trade accounts").count(),0);
   assert.equal((await post(privateBuyer,{action:"choose",orderId:retailOrder.id,method:"bank_transfer"})).status,403);
   await checkViewport(privateBuyer,768,1024,"Retail checkout");
+  const denied=await privateBuyer.evaluate(async (id)=>fetch("/api/negotiated-checkout/bank-instructions",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({orderId:id})}).then(r=>r.status),order.id);
+  assert.equal(denied,404);
   console.log("Retail bank access and cross-account access denied.");
 
   await go(owner,adminPath);
@@ -247,6 +253,7 @@ try{
   await see(owner,"Order decision recorded.");
   await professional.reload({waitUntil:"domcontentloaded"});
   await see(professional,"Payment received. We will contact you about delivery.");
+  assert.equal(await professional.getByText("TESTUI654321",{exact:true}).count(),0);
   const paid=(await rest("/rest/v1/poykee_orders?select=status,total_cents,received_cents&session_id=eq."+session))[0];
   assert.deepEqual(paid,{status:"paid",total_cents:25000,received_cents:25000});
   const sold=(await rest("/rest/v1/products?select=inventory,published&id=eq.ui-fixture-c"))[0];

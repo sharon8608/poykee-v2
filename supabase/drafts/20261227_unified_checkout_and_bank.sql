@@ -138,7 +138,7 @@ begin
     if o.status<>'awaiting_method' or o.expires_at<=now() or not public.poykee_order_stock_ok(o.id,true) then return jsonb_build_object('code','conflict'); end if;
     if p_method='bank_transfer' then
       if o.profile<>'trade' or p_bank is not null then return jsonb_build_object('code','forbidden'); end if;
-      select * into bank_row from public.poykee_bank_accounts where currency=o.currency and enabled for share;
+      select * into bank_row from public.poykee_bank_accounts where currency=o.currency and enabled and nullif(trim(details->>'bank_address'),'') is not null for share;
       if not found then return jsonb_build_object('code','forbidden'); end if;
       update public.poykee_orders set method='bank_transfer',bank_details=bank_row.details,status='awaiting_transfer' where id=o.id;
     elsif p_method='paypal' then

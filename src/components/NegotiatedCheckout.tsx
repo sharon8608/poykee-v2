@@ -1,8 +1,8 @@
 "use client";
-import {useState,type FormEvent} from "react";
+import {useEffect,useState,type FormEvent} from "react";
 import {useRouter} from "next/navigation";
 import {PayPalButtons,PayPalScriptProvider} from "@paypal/react-paypal-js";
-import {ORDER_LABELS,type Order,type DeliveryAddress} from "@/lib/checkout/model";
+import {ORDER_LABELS,parseBank,type BankInstructions,type Order,type DeliveryAddress} from "@/lib/checkout/model";
 import {displayMoney} from "@/lib/concierge/negotiation-model";
 import {paymentReference} from "@/lib/checkout/paypal-model";
 const field="mt-2 min-h-12 w-full min-w-0 rounded border border-neutral-300 px-3 text-base";
@@ -42,7 +42,25 @@ export function DeliveryForm({sessionId,delivery}:{sessionId:string;delivery:Del
 }
 export default function NegotiatedCheckout({order,paypalClientId,bankAvailable}:{order:Order;paypalClientId:string|null;bankAvailable:boolean}){
   const router=useRouter(),[busy,setBusy]=useState(false),[error,setError]=useState("");
+  const [instructions,setInstructions]=useState<BankInstructions|null>(null);
   const expired=Date.parse(order.expires_at)<=Date.now();
+  useEffect(()=>{
+    if(!instructions)return;
+    const remaining=Date.parse(order.expires_at)-Date.now();
+    const timeout=setTimeout(()=>setInstructions(null),Math.max(0,Math.min(remaining,2147483647)));
+    const hide=()=>setInstructions(null);
+    window.addEventListener("pagehide",hide);
+    return ()=>{clearTimeout(timeout);window.removeEventListener("pagehide",hide);};
+  },[instructions,order.expires_at]);
+  async function revealBank(){
+    if(busy)return;setBusy(true);setError("");setInstructions(null);
+    try{
+      const response=await fetch("/api/negotiated-checkout/bank-instructions",{method:"POST",cache:"no-store",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({orderId:order.id})});
+      const data=await response.json(),details=parseBank(data.instructions);
+      if(!response.ok||!details)throw new Error("Bank instructions unavailable. Please contact Poykee.");
+      setInstructions(details);
+    }catch{setError("Bank instructions unavailable. Please contact Poykee.");}finally{setBusy(false);}
+  }
   const paid=order.status==="paid"||order.status==="paid_review";
   async function choose(method:"paypal"|"bank_transfer"){
     if(busy)return;setBusy(true);setError("");
@@ -71,13 +89,17 @@ export default function NegotiatedCheckout({order,paypalClientId,bankAvailable}:
       {!paypalClientId&&!(order.profile==="trade"&&bankAvailable)&&<p className="text-sm text-neutral-600">No payment method is configured. Please contact Poykee.</p>}
       <p className="text-xs text-neutral-600">Choose only one method. Contact us before changing it to avoid sending duplicate payments.</p>
     </div>}
-    {order.status==="awaiting_transfer"&&order.profile==="trade"&&order.bank_details&&<div className="space-y-3 rounded border border-[#d6d6d6] bg-[#f3f3f3] p-4">
+    {order.status==="awaiting_transfer"&&order.profile==="trade"&&order.method==="bank_transfer"&&!expired&&<div className="space-y-3 rounded border border-[#d6d6d6] bg-[#f3f3f3] p-4">
       <h3 className="font-medium">Bank transfer instructions</h3>
       <p className="text-sm">Send exactly {displayMoney(order.total_cents,order.currency)} in {order.currency}, using this reference:</p>
       <p className="break-all font-mono text-sm font-medium">{paymentReference(order.id)}</p>
-      <dl className="space-y-2 text-sm">{Object.entries(order.bank_details).filter(([,v])=>v).map(([key,value])=><div key={key}><dt className="text-xs capitalize text-neutral-600">{key==="account"?"Account / IBAN":key==="swift"?"SWIFT / BIC":key==="network"?"Transfer network":key==="account_type"?"Account type":key}</dt><dd className="mt-1 break-all font-medium">{value}</dd></div>)}</dl>
+      {instructions?<dl className="space-y-2 text-sm">{([
+        ["beneficiary","Beneficiary"],["beneficiary_address","Beneficiary address"],["bank","Bank name"],["bank_address","Bank address"],["account","Account / IBAN"],["swift","SWIFT / BIC"],["routing","Routing / clearing code"],["network","Transfer network"],["account_type","Account type"]
+      ] as const).filter(([key])=>instructions[key]).map(([key,label])=><div key={key}><dt className="text-xs text-neutral-600">{label}</dt><dd className="mt-1 break-words font-medium">{instructions[key]}</dd></div>)}</dl>:<button type="button" onClick={revealBank} disabled={busy} className="min-h-12 w-full rounded bg-[#171717] px-4 font-medium text-white">{busy?"Checking…":"Show secure bank details"}</button>}
+      {instructions&&<button type="button" className="text-sm underline" onClick={()=>setInstructions(null)}>Hide bank details</button>}
       <p className="text-sm">Awaiting cleared funds. We will mark the order paid only after receipt of the full amount.</p>
     </div>}
+    {expired&&order.status==="awaiting_transfer"&&<p className="text-sm text-neutral-600">Payment instructions expired. If you already sent a transfer, do not pay again; contact Poykee.</p>}
     {order.method==="paypal"&&!paid&&order.status!=="cancelled"&&paypalClientId&&<div className="space-y-3">
       {!expired&&["paypal_pending","paypal_creating","paypal_ready"].includes(order.status)&&<PayPalScriptProvider options={{clientId:paypalClientId,currency:order.currency,intent:"capture"}}>
         <PayPalButtons style={{layout:"vertical",shape:"rect",label:"paypal"}} createOrder={async()=>{setError("");const result=await post({action:"paypal_create",orderId:order.id});if(!result.id)throw new Error("PayPal order unavailable");return result.id;}} onApprove={async()=>{await verify();}} onError={()=>setError("PayPal checkout unavailable. If a payment was approved, do not pay again.")}/>

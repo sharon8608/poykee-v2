@@ -52,7 +52,7 @@ denied(await api("/rest/v1/poykee_bank_accounts?select=*",{key:anon}),"anonymous
 denied(await api("/rest/v1/poykee_bank_accounts?select=*",{key:anon,token:pro.token}),"trade direct bank reads");
 denied(await rpc("poykee_request_catalogue_purchase",direct,{key:anon,token:retail.token}),"client RPC owner spoof");
 await code("poykee_request_catalogue_purchase",{...direct,p_expected_cents:29999},"amount_mismatch");
-const bank={beneficiary:"Synthetic merchant",bank:"Fixture bank",account:"TEST00123456",swift:"TESTUS00",routing:""};
+const bank={beneficiary:"Synthetic merchant",bank:"Fixture bank",account:"TEST00123456",swift:"TESTUS00",routing:"",bank_address:"Synthetic bank address"};
 await code("poykee_save_bank_account",{p_admin:admin.id,p_currency:"USD",p_country:"US",p_revision:0,p_details:bank,p_enabled:true});
 const session=await code("poykee_request_catalogue_purchase",direct);
 const duplicate=await code("poykee_request_catalogue_purchase",direct,"existing");

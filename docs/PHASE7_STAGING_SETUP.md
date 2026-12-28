@@ -19,6 +19,8 @@ verified. Never promote to production as part of staging setup.
    - supabase/drafts/20261227_verified_stock_and_match_review.sql
    - supabase/drafts/20261227_negotiation.sql
    - supabase/drafts/20261227_negotiated_checkout.sql
+   - supabase/drafts/20261227_bank_configuration_only.sql
+   - supabase/drafts/20261228_private_bank_addresses.sql
    - supabase/drafts/20261227_unified_checkout_and_bank.sql
 
    The bootstrap is for an empty test project and refuses an existing

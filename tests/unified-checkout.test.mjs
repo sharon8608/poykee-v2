@@ -40,3 +40,31 @@ test("Payoneer instructions preserve exact transfer network without guessing",()
  assert.deepEqual(parseBankSettings(sepa),sepa);
  assert.equal(parseBankSettings({...sepa,details:{...sepa.details,account:"INVALID"}}),null);
 });
+
+test("bank addresses are optional for legacy rows, supported for new instructions, and never shown in masked summaries", async()=>{
+  const {parseBank}=await import("../src/lib/checkout/model.ts");
+  const {parseBankAddressUpdate}=await import("../src/lib/checkout/bank-model.ts");
+  const address="Fixture bank, 123 Synthetic Street, Test City, US";
+  const updated={...details,bank_address:address,beneficiary_address:"Synthetic merchant address"};
+  assert.deepEqual(parseBank(updated),updated);
+  for(const invalid of ["", "   ", "A\nB", "x".repeat(301), 5])assert.equal(parseBank({...updated,bank_address:invalid}),null);
+  const summary=bankSummary({...config,details:updated,updated_at:"2026-12-28T00:00:00Z"});
+  assert.equal(summary.hasBankAddress,true);
+  assert.equal(summary.hasBeneficiaryAddress,true);
+  assert.equal(JSON.stringify(summary).includes(address),false);
+  assert.equal(JSON.stringify(summary).includes(updated.beneficiary_address),false);
+  const input={currency:"USD",revision:1,bankAddress:address,beneficiaryAddress:null};
+  assert.deepEqual(parseBankAddressUpdate(input),input);
+  for(const invalid of [{...input,revision:0},{...input,bankAddress:" "},{...input,account:"bad"},{...input,beneficiaryAddress:"\n"},{...input,beneficiaryAddress:5}])assert.equal(parseBankAddressUpdate(invalid),null);
+});
+
+test("only the approved trade order owner can reveal instructions while transfer is awaiting and unexpired",async()=>{
+  const {canRevealBankInstructions}=await import("../src/lib/checkout/bank-model.ts");
+  const actor={id:"fixture-owner",profile:"trade"};
+  const order={owner_id:actor.id,profile:"trade",method:"bank_transfer",status:"awaiting_transfer",expires_at:"2030-01-01T00:00:00Z"};
+  const now=Date.parse("2029-12-31");
+  assert.equal(canRevealBankInstructions(actor,order,now),true);
+  for(const a of [null,{...actor,id:"other"},{...actor,profile:"retail"},{...actor,profile:"admin"}])assert.equal(canRevealBankInstructions(a,order,now),false);
+  for(const o of [{...order,profile:"retail"},{...order,method:"paypal"},{...order,method:null},{...order,expires_at:"bad"},...["awaiting_method","paid","paid_review","cancelled"].map(status=>({...order,status}))])assert.equal(canRevealBankInstructions(actor,o,now),false);
+  assert.equal(canRevealBankInstructions(actor,order,Date.parse(order.expires_at)),false);
+});
