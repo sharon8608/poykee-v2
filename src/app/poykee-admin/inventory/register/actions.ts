@@ -8,7 +8,7 @@ import {browseRegister,historyFor} from "@/lib/inventory/register-store";
 import {inventoryPath} from "@/lib/inventory/browse-model";
 import {registerFilters} from "@/lib/inventory/register-v2";
 import {issueCorrection,readCorrection} from "@/lib/inventory/correction-token";
-import {sameAdminOrigin,validField,validRef,type CorrectionState,type CorrectionIntent} from "@/lib/inventory/correction-model";
+import {sameAdminOrigin,validField,validRef,validInlineField,validInlineValue,type InlineResult,type CorrectionState,type CorrectionIntent} from "@/lib/inventory/correction-model";
 
 const fail=(error:string):CorrectionState=>({error});
 const take=(form:FormData,key:string)=>{const x=form.get(key);return typeof x==="string"?x.trim():""};
@@ -54,4 +54,25 @@ function args(i:CorrectionIntent,preview:boolean){
 }
 function stateIsNot(x:unknown,state:string){
  return typeof x!=="object" || x===null || !("state" in x) || x.state!==state;
+}
+
+export async function autosaveInventoryField(f:FormData):Promise<InlineResult>{
+ const actor=await requireAdmin(),h=await headers();
+ if(previewLocked()||!sameAdminOrigin(h.get("origin"),h.get("host")))return {state:"error",error:"Origine non autorisée. Recharge la page."};
+ const ref=take(f,"ref"),field=take(f,"field"),value=take(f,"value"),raw=f.get("expected");
+ let expected:unknown;
+ if(typeof raw==="string"&&raw.length<=1802){try{expected=JSON.parse(raw);}catch{}}
+ if(!validRef(ref)||ref.length>72||!validInlineField(field)||!validInlineValue(value)||(expected!==null&&(typeof expected!=="string"||expected.length>300))){
+  return {state:"error",error:"Renseigne une valeur valide. Pour retirer une correction, utilise l’historique."};
+ }
+ try{
+  const db=await getAdminSupabase();
+  const {error,data}=await db.rpc("poykee_inventory_correct",{
+   p_ref:ref,p_field:field,p_expected:expected,p_value:value,p_actor:actor.id,
+   p_source:"Saisie directe dans le registre privé Poykee",p_preview:false,
+  });
+  if(!error&&!stateIsNot(data,"applied"))return {state:"saved",value};
+  if(!error&&!stateIsNot(data,"unchanged"))return {state:"unchanged",value};
+  return {state:"error",error:"Non enregistré : registre indisponible ou champ modifié ailleurs. Vérifie avant de réessayer."};
+ }catch{return {state:"error",error:"Non enregistré. Réessaie lorsque le registre est disponible."};}
 }

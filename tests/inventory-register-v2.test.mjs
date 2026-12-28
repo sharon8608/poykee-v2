@@ -1,6 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {sameAdminOrigin,validField,validRef} from "../src/lib/inventory/correction-model.ts";
+import {sameAdminOrigin,validField,validInlineField,validInlineValue,validRef} from "../src/lib/inventory/correction-model.ts";
 import {checkedRegister,photoUrl,registerFilters,registerRpcStatus,registerUrl} from "../src/lib/inventory/register-v2.ts";
 
 test("v2 retains scoped filters and rejects arbitrary correction references",()=>{
@@ -35,4 +35,13 @@ test("information to complete remains a private workflow filter, preserved in li
  assert.equal(f.status,"needs_information");
  assert.equal(registerRpcStatus(f.status),"identified");
  assert.match(registerUrl(f,2),/stock=IL.*status=needs_information/);
+});
+
+
+test("autosave without schema changes only accepts dimensions, technique and period",()=>{
+ for(const f of ["dimensions","technique","period"])assert.equal(validInlineField(f),true);
+ for(const f of ["artist","ref","physical_reference","price","physical_availability_snapshot"])assert.equal(validInlineField(f),false);
+ assert.equal(validInlineValue(""),false);
+ assert.equal(validInlineValue("24 × 33 cm"),true);
+ assert.equal(validInlineValue("a\u0000b"),false);
 });
