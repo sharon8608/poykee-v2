@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {canConfirmSaleRow,confirmSelection,groupSaleRows,salesFilters,saleHref,validSalePhoto,validatedSaleData,setDisplayedSelections} from "../src/lib/inventory/sale-model.ts";
 test("filters preserve physical stock and separate opportunity states",()=>{
  const f=salesFilters({stock:"FR",folder:"Rouleaux / Done",state:"uncertain",limit:"100",page:"2"});
- assert.deepEqual(f,{channel:"ebay_us",country:"FR",folder:"Rouleaux / Done",state:"uncertain",size:100,page:2});
+ assert.deepEqual(f,{channel:"global",country:"FR",folder:"Rouleaux / Done",state:"uncertain",size:100,page:2});
  assert.match(saleHref(f,3),/stock=FR&folder=Rouleaux\+%2F\+Done&state=uncertain&limit=100&page=3$/);
  assert.equal(salesFilters({stock:"US",state:"constructor",limit:"500",page:"0"}).state,"opportunity");
 });
@@ -25,8 +25,10 @@ test("null draft description stays null and statuses validate",()=>{
  assert.equal(validatedSaleData({total:1,rows:[{...sample,ebay_us:"unknown"}]}),null);
 });
 
-test("defaults to US candidates while retaining explicit all and sold views",()=>{
+test("defaults to the global candidates while retaining explicit all and sold views",()=>{
   assert.equal(salesFilters({}).state,"opportunity");
+  assert.equal(salesFilters({}).channel,"global");
+  assert.match(saleHref(salesFilters({channel:"ebay_us"}),1),/channel=ebay_us$/);
   assert.equal(saleHref(salesFilters({state:"all"}),1),"/poykee-admin/inventory/opportunites?state=all");
   assert.equal(saleHref(salesFilters({state:"sold"}),1),"/poykee-admin/inventory/opportunites?state=sold");
 });
@@ -56,7 +58,7 @@ test("marketplace selectors are closed and preserve filters and pagination",()=>
  assert.match(saleHref(v,3),/channel=etsy&stock=IL&folder=Tirages&state=all&page=3$/);
  assert.equal(salesFilters({channel:"poykee"}).channel,"poykee");
  for(const channel of ["__proto__","constructor","other",["etsy","poykee"]])
-  assert.equal(salesFilters({channel}).channel,"ebay_us");
+  assert.equal(salesFilters({channel}).channel,"global");
 });
 test("non-USA draft preserves sourced data without requiring a US market or price",()=>{
  const row={ref:"IL-1",stock:"IL",folder:"Tirages",titre:null,state:"opportunity",availability:"unconfirmed",ebay_us:"listed",poykee:"not_found",etsy:"not_found",draft_state:"pending_confirmation",draft:{title:"Estampe",market:"Poykee",reference_price:null,description:null}};
@@ -64,4 +66,17 @@ test("non-USA draft preserves sourced data without requiring a US market or pric
  assert.equal(result.counts.channel_candidates,1);
  assert.equal(result.rows[0].draft.reference_price,null);
  assert.equal(validatedSaleData({total:1,rows:[{...row,draft:{...row.draft,market:{}}}]}),null);
+});
+
+test("global eligibility is a bounded set of real channels; holds cannot be confirmed",()=>{
+ const row={ref:"IL-1",stock:"IL",folder:"Tirages",titre:null,state:"opportunity",availability:"unconfirmed",ebay_us:"not_found",poykee:"not_found",etsy:"not_found",draft_state:"blocked"};
+ const data=(eligible_channels,sync_state)=>validatedSaleData({total:1,rows:[{...row,eligible_channels,sync_state}]});
+ assert.deepEqual(data(["ebay_us","etsy"],"unconfirmed").rows[0].eligible_channels,["ebay_us","etsy"]);
+ assert.equal(data(["global"],"unconfirmed"),null);
+ assert.equal(data(["etsy","etsy"],"unconfirmed"),null);
+ assert.equal(data(["etsy"],"synced"),null);
+ assert.equal(canConfirmSaleRow(row),true);
+ assert.equal(canConfirmSaleRow({...row,sync_state:"conflict"}),true);
+ assert.match(saleHref(salesFilters({state:"sync_conflict"}),1),/state=sync_conflict$/);
+ for(const sync_state of ["sale_hold","confirmed_private"])assert.equal(canConfirmSaleRow({...row,sync_state}),false);
 });
