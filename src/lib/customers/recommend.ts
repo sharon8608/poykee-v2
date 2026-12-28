@@ -1,4 +1,5 @@
 import type {Product} from "../products";
+import {isPhotoImportHint,photoMatchScore} from "./photo-recommend.ts";
 import {normalize,parseCriteria,searchArtworks} from "../concierge/search.ts";
 export type CustomerPreference={id:string;email:string;first_name:string;last_name:string;country:string;purchase_hints:string[];source_rows:number;needs_review:boolean;consent_status:"unknown"|"declined"|"opted_in"};
 const types=[
@@ -31,6 +32,7 @@ function periodFits(work:Product,hint:string){
 }
 const terms:Record<string,RegExp>={Japanese:/\b(japan\w*|japon\w*|ukiyo|geisha|hiroshige|hokusai)\b/,Orientalist:/\b(orientalis\w*)\b/,Brittany:/\b(brittany|bretagne|breton\w*)\b/,Egypt:/\b(egypt\w*|egypte)\b/,Abstract:/\b(abstrac\w*|abstrait\w*)\b/};
 export function purchaseCriteria(hint:string){
+ if(isPhotoImportHint(hint))return [{type:"photography",theme:"",hint}];
  const h=normalize(hint);
  const found=types.filter(([,rx])=>rx.test(h)).map(([type])=>type);
  const themes=subjects.filter(([,rx])=>rx.test(h)).map(([label])=>label);
@@ -41,6 +43,15 @@ export function purchaseCriteria(hint:string){
 export function customerRecommendations(products:Product[],hints:string[],limit=6){
  const candidates=new Map<string,{work:Product;reasons:Set<string>;score:number}>();
  for(const hint of new Set(hints)){
+  if(isPhotoImportHint(hint)){
+   for(const work of products){
+    if(!periodFits(work,hint)||!work.visible||work.inventory<=0||!work.imageUrls.length||!(work.price>0)||!Number.isFinite(work.price))continue;
+    const score=photoMatchScore(work,hint);if(!score)continue;
+    const existing=candidates.get(work.id)||{work,reasons:new Set<string>(),score:0};
+    existing.reasons.add(hint);existing.score+=score;candidates.set(work.id,existing);
+   }
+   continue;
+  }
   for(const {type,theme} of purchaseCriteria(hint)){
    const special=terms[theme];
    const criteria=parseCriteria(special?"":theme,type,"");

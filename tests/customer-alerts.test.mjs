@@ -39,3 +39,13 @@ test("Explicit nineteenth-century interests do not match a twentieth-century wor
  const twentieth=work("20","Landscape",["20th Paintings"]);
  assert.deepEqual(customerRecommendations([nineteenth,twentieth],["peinture ancienne XIXème"]).map(x=>x.work.id),["19"]);
 });
+test("Imported photo contacts get photographic works only, with process and location matching",()=>{
+ const japanPhoto=work("photo-japan","Albumen photograph of Mount Fuji",["Photographs; Travel"],{description:"Vintage albumen print, Japan"});
+ const japanPrint=work("print-japan","Japanese woodblock print",["Prints"],{description:"Japan albumen photograph referenced"});
+ const egyptPhoto=work("photo-egypt","Albumen photograph of Cairo",["Photographs"],{description:"Egypt"});
+ const cdv=work("cdv","CDV portrait of a ballet dancer",["CDV / CABINET CARDS"]);
+ const results=customerRecommendations([japanPhoto,japanPrint,egyptPhoto,cdv],["Photographie — Japan, Fuji, albumen print"]);
+ assert.deepEqual(results.map(x=>x.work.id),["photo-japan"]);
+ assert.deepEqual(customerRecommendations([japanPhoto,japanPrint,egyptPhoto,cdv],["Photographie — CDV opera ballet"]).map(x=>x.work.id),["cdv"]);
+ assert.equal(customerRecommendations([japanPrint],["Photographie — préférence générale"]).length,0);
+});
