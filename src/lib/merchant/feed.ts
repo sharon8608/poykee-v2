@@ -3,8 +3,24 @@ import {createHash} from "node:crypto";
 import {localizeDimensions} from "../dimensions.ts";
 export type Approval={product_id:string;fingerprint:string;condition:"used"|"new"|"refurbished";identifiers_absent:boolean};
 export const fingerprint=(p:Product)=>createHash("sha256").update(JSON.stringify([p.id,p.slug,p.name,p.description,p.price,p.imageUrls])).digest("hex");
-export function eligibleMerchantProduct(p:Product){
- return p.visible&&p.inventory>0&&Number.isFinite(p.price)&&p.price>0&&p.name.trim().length>0&&p.description.trim().length>0&&p.imageUrls[0]?.startsWith("https://");
+export function merchantIssues(p:Product):string[]{
+ const issues:string[]=[];
+ if(!p.visible||p.inventory<=0)issues.push("catalogue_unavailable");
+ if(!Number.isFinite(p.price)||p.price<=0)issues.push("price");
+ if(!p.name.trim())issues.push("title");
+ if(!p.description.trim())issues.push("description");
+ if(!p.imageUrls[0]?.startsWith("https://"))issues.push("image");
+ // Lengths above Google's limit demand review rather than silently dropping
+ // potentially relevant attribution or condition information.
+ if(localizeDimensions(p.name,"en").length>150)issues.push("title_length");
+ if(localizeDimensions(p.description,"en").length>5000)issues.push("description_length");
+ return issues;
+}
+export function eligibleMerchantProduct(p:Product){return merchantIssues(p).length===0;}
+export function merchantDiagnostics(products:Product[]){
+ const byIssue:Record<string,number>={};
+ for(const product of products)for(const issue of merchantIssues(product))byIssue[issue]=(byIssue[issue]||0)+1;
+ return {count:products.length,eligible:products.filter(eligibleMerchantProduct).length,byIssue};
 }
 const escapeXml=(s:unknown)=>String(s).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&apos;"})[m]!);
 const el=(name:string,value:unknown)=>"<g:"+name+">"+escapeXml(value)+"</g:"+name+">";

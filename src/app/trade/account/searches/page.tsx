@@ -7,6 +7,7 @@ import {listMySavedSearches,createSavedSearch,deleteMySavedSearch} from "@/lib/c
 import {conversationInventory} from "@/lib/concierge/conversation-store";
 import {savedSearchMatches} from "@/lib/concierge/match-alerts";
 import SavedMatchAlert from "@/components/SavedMatchAlert";
+import {getMyAlertPreference,setMyAlertPreference} from "@/lib/alerts/store";
 import {getLocale} from "@/lib/i18n/server";
 import {validateSavedSearch,savedSearchHref} from "@/lib/concierge/saved-search";
 export const dynamic="force-dynamic";
@@ -24,10 +25,16 @@ async function removeSearch(data:FormData){
   const ok=await deleteMySavedSearch(String(data.get("id")??""));
   redirect("/trade/account/searches?result="+(ok?"removed":"error"));
 }
-export default async function SavedSearchPage({searchParams}:{searchParams:Promise<{q?:string;type?:string;max?:string;result?:string}>}){
+async function updateEmailAlert(data:FormData){
+  "use server";
+  await requireTrade();
+  const ok=await setMyAlertPreference(data.get("enabled")==="yes",(await getLocale())==="fr"?"fr":"en");
+  redirect("/trade/account/searches?email="+(ok?"saved":"error"));
+}
+export default async function SavedSearchPage({searchParams}:{searchParams:Promise<{q?:string;type?:string;max?:string;result?:string;email?:string}>}){
   await requireTrade();
   const params=await searchParams;
-  const searches=await listMySavedSearches();
+  const [searches,emailPreference]=await Promise.all([listMySavedSearches(),getMyAlertPreference()]);
   const enabled=tradeWritesEnabled(),fr=(await getLocale())==="fr";
   const inventory=searches?.length?await conversationInventory().catch(()=>null):null;
   const str=(x:unknown,max:number)=>typeof x==="string"?x.slice(0,max):"";
@@ -36,7 +43,16 @@ export default async function SavedSearchPage({searchParams}:{searchParams:Promi
     <div className="mx-auto max-w-6xl">
       <Link href="/trade/account" className="inline-flex min-h-11 items-center text-sm underline">← My trade account</Link>
       <h1 className="mt-3 text-3xl font-light sm:text-4xl">Saved artwork searches</h1>
-      <p className="mt-3 max-w-2xl text-sm leading-6 text-neutral-600">{fr?"Enregistrez vos recherches et suivez les nouvelles correspondances lors de votre prochaine visite. Aucun e-mail automatique n’est envoyé.":"Save sourcing preferences and check for new matches on your next visit. No automatic emails are sent."}</p>
+      <p className="mt-3 max-w-2xl text-sm leading-6 text-neutral-600">{fr?"Enregistrez vos recherches et choisissez de recevoir un récapitulatif des nouvelles œuvres correspondantes.":"Save sourcing preferences and choose whether to receive new artwork matches by email."}</p>
+      <section className="mt-5 rounded border border-neutral-200 bg-white p-4">
+        <h2 className="font-medium">{fr?"Alertes e-mail":"Email alerts"}</h2>
+        <p className="mt-2 text-sm text-neutral-600">{fr?"Au maximum un récapitulatif par semaine, uniquement si de nouvelles œuvres correspondent à vos recherches et que le stock est vérifié. Désabonnement à tout moment.":"At most one digest per week, only when new artworks match your searches and stock is verified. Unsubscribe at any time."}</p>
+        {params.email&&<p role="status" className="mt-2 text-sm">{params.email==="saved"?(fr?"Préférence enregistrée.":"Preference saved."):(fr?"Modification impossible.":"Unable to update preference.")}</p>}
+        {emailPreference===null?<p className="mt-2 text-sm">{fr?"Préférences e-mail indisponibles.":"Email preferences unavailable."}</p>:<form action={updateEmailAlert} className="mt-3">
+          <input type="hidden" name="enabled" value={emailPreference?"no":"yes"}/>
+          <button disabled={!enabled} className="btn btn-secondary">{emailPreference?(fr?"Désactiver les alertes":"Turn off email alerts"):(fr?"Je souhaite recevoir les alertes":"Opt in to email alerts")}</button>
+        </form>}
+      </section>
       {params.result&&<p role="status" className="mt-4 rounded border bg-white p-4 text-sm">{params.result==="saved"?"Search saved.":params.result==="removed"?"Search removed.":"Unable to save or remove the search. Check your criteria or try again."}</p>}
       <div className="mt-6 grid gap-5 lg:grid-cols-2">
         <section className="min-w-0 rounded-lg border border-neutral-200 bg-white p-5">

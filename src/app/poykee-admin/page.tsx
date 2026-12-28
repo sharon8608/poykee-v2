@@ -38,6 +38,8 @@ export default async function AdminPage({
           <div className="flex flex-wrap gap-4">
             <Link href="/poykee-admin/inventory" className="text-sm font-medium underline">Registre physique Mac</Link>
             <Link href="/poykee-admin/listings" className="text-sm font-medium underline">Gestion multicanal</Link>
+            <Link href="/poykee-admin/alerts" className="text-sm underline">Alertes e-mail</Link>
+            <Link href="/poykee-admin/customers" className="text-sm underline">Clients et sélections</Link>
             <Link href="/poykee-admin/merchant" className="text-sm underline">Google Shopping</Link>
             <Link href="/poykee-admin/payments" className="text-sm underline">Paiements</Link>
             <Link href="/poykee-admin/integrations" className="text-sm underline">Integrations</Link>
