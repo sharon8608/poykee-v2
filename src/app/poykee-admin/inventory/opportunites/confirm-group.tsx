@@ -1,15 +1,16 @@
 "use client";
 import {useActionState,useRef,type ReactNode} from "react";
 import {confirmPhysicalSelection,type ConfirmState} from "./actions";
+import {confirmGallerySelection} from "../register/gallery-actions";
 import {setDisplayedSelections} from "@/lib/inventory/sale-model";
 const initial:ConfirmState={};
-export default function ConfirmGroup({folder,children,eligible,returnTo}:{folder:string;returnTo:string;children:ReactNode;eligible:boolean}){
- const [state,action,pending]=useActionState(confirmPhysicalSelection,initial,returnTo);
- const scope=useRef<HTMLFormElement>(null);
+export default function ConfirmGroup({folder,children,eligible,returnTo,scope}:{folder:string;returnTo:string;children:ReactNode;eligible:boolean;scope?:"gallery"}){
+ const [state,action,pending]=useActionState(scope==="gallery"?confirmGallerySelection:confirmPhysicalSelection,initial,returnTo);
+ const formRef=useRef<HTMLFormElement>(null);
  function checkDisplayed(wanted:boolean){
-  setDisplayedSelections(scope.current,wanted);
+  setDisplayedSelections(formRef.current,wanted);
  }
- return <form ref={scope} action={action} className="mt-3">
+ return <form ref={formRef} action={action} className="mt-3">
    <input type="hidden" name="folder" value={folder}/>
    {eligible&&<div className="mb-2 flex flex-wrap gap-2">
     <button type="button" disabled={pending} onClick={()=>checkDisplayed(true)} className="min-h-11 rounded border px-3 text-sm">Tout cocher dans ce dossier (page affichée)</button>

@@ -52,3 +52,12 @@ test("inline correction allowlist excludes immutable identity, prices and presen
  assert.equal(validInlineValue(""),false);
  assert.equal(validInlineValue("a\u0000b"),false);
 });
+
+test("curated gallery enforces a 100-row ceiling for physical selection and preserves filter",()=>{
+ const f=registerFilters({view:"gallery",stock:"IL",limit:"200",commercialization:"listing_found",stock_status:"to_verify"});
+ assert.equal(f.limit,100);
+ assert.equal(f.commercialization,"potential_unlisted");
+ assert.equal(f.stockStatus,"to_verify");
+ assert.match(registerUrl(f,2),/view=gallery/);
+ assert.match(registerUrl(f,2),/stock_status=to_verify/);
+});
