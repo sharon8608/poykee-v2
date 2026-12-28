@@ -1,6 +1,6 @@
 import {parseCriteria,refineCriteria,searchArtworks,normalize,type Criteria} from "./search.ts";
 import type {Product} from "../products";
-import {recordedDimensions} from "../catalog-quality.ts";
+import {recordedDimensions,correctedCatalogueFacts} from "../catalog-quality.ts";
 export type Lang="en"|"fr";
 export type Facts={product_id:string;width_cm:number|null;height_cm:number|null;technique:string|null;artist:string|null;period:string|null;subject:string|null};
 export type Artwork={id:string;slug:string;title:string;image:string;price:number;dimensions:string|null;technique:string|null;artist:string|null;period:string|null};
@@ -16,8 +16,13 @@ export function validateMessages(value:unknown):string[]|null{
   if(value.some(v=>typeof v!=="string"||!v.trim()||v.length>MAX_MESSAGE))return null;
   return value.map(v=>v.trim());
 }
-const plain=(p:Product,f?:Facts):Artwork=>({id:p.id,slug:p.slug,title:p.name,image:p.imageUrls[0],price:p.price,
- dimensions:f&&positive(f.width_cm)&&positive(f.height_cm)?f.width_cm+" × "+f.height_cm+" cm":recordedDimensions(p.description),technique:safeText(f?.technique),artist:p.id==="01cd7a07-0256-458e-bebd-f7540ae17995"?null:safeText(f?.artist),period:p.id==="01cd7a07-0256-458e-bebd-f7540ae17995"?null:p.id==="55adb776-b6fc-4883-bc0e-29b183e87ac3"&&/1914/.test(p.description)?"1914":safeText(f?.period)});
+const plain=(p:Product,f?:Facts):Artwork=>{
+ const corrected=correctedCatalogueFacts(p);
+ return {id:p.id,slug:p.slug,title:p.name,image:p.imageUrls[0],price:p.price,
+ dimensions:f&&positive(f.width_cm)&&positive(f.height_cm)?f.width_cm+" × "+f.height_cm+" cm":recordedDimensions(p.description),
+ technique:corrected.holdTechnique?null:safeText(f?.technique),artist:corrected.holdArtist?null:safeText(f?.artist),
+ period:corrected.period===undefined?safeText(f?.period):corrected.period};
+};
 const defaultResult=(text:string,kind:Turn["kind"],additional:Partial<Turn>={}):Turn=>({text,kind,artworks:[],count:0,focus:null,offerAvailable:false,contact:false,...additional});
 function classify(text:string){
   const n=normalize(text);
@@ -75,7 +80,7 @@ export function converse(args:{messages:string[];focusId:string|null;products:Pr
   const hasCriteria=criteria&&(criteria.artType||criteria.subjects.length||criteria.terms.length||criteria.maxPrice!==null);
   if(!hasCriteria&&!size)return defaultResult(tr(lang,"What artwork do you have in mind? You can specify a subject, artist, technique, size or budget.","Quelle œuvre recherchez-vous ? Vous pouvez préciser un sujet, un artiste, une technique, des dimensions ou un budget."),"clarify");
   // Add catalogued artist/period/technique as search text, not guessed attributes.
-  const enriched=eligible.map(p=>{const f=factMap.get(p.id);return{...p,description:[p.description,plain(p,f).artist,f?.technique,plain(p,f).period,p.id==="01cd7a07-0256-458e-bebd-f7540ae17995"?null:f?.subject].filter(Boolean).join(" ")};});
+  const enriched=eligible.map(p=>{const f=factMap.get(p.id),a=plain(p,f);return{...p,description:[p.description,a.artist,a.technique,a.period,correctedCatalogueFacts(p).holdSubject?null:f?.subject].filter(Boolean).join(" ")};});
   const hits=hasCriteria&&criteria?searchArtworks(enriched,criteria):enriched;
   const matches=size?hits.filter(p=>{const f=factMap.get(p.id);return f&&positive(f.width_cm)&&positive(f.height_cm)&&(f.width_cm as number)<=size!.width&&(f.height_cm as number)<=size!.height;}):hits;
   if(!matches.length)return defaultResult(verified?tr(lang,"No verified exact match. Try a broader subject or budget, or send Poykee a request. I will not suggest unverified stock.","Aucune correspondance exacte dans le stock vérifié. Essayez un sujet ou un budget plus large, ou envoyez votre demande à Poykee. Je ne proposerai pas de stock non vérifié."):tr(lang,"No exact match in the published catalogue. Try a broader search or ask Poykee directly.","Aucune correspondance exacte dans le catalogue publié. Élargissez votre recherche ou contactez Poykee."),"search",{contact:true});

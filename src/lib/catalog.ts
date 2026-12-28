@@ -3,6 +3,7 @@ import { createClient } from "@supabase/supabase-js";
 import { cache } from "react";
 import { getProducts, type Product } from "./products";
 import { catalogQuality } from "./catalog-quality";
+import {catalogImageUrls} from "./catalog-images";
 
 // Supabase is the source of truth for publication, stock, price and product IDs.
 // The old CSV is used only to recover a matched work's extra photos and metadata.
@@ -49,27 +50,10 @@ function legacyFor(row: Row) {
   return legacyIndex.get(key(row.title, row.sku)) || null;
 }
 
-function imageUrl(value: string | null | undefined) {
-  if (!value) return null;
-  const url = value.trim();
-  const wix = url.match(/^wix:image:\/\/v1\/([^/#]+)/);
-  const candidate = wix ? `https://static.wixstatic.com/media/${wix[1]}` : url;
-  try {
-    const parsed = new URL(candidate);
-    const supabaseHost = process.env.NEXT_PUBLIC_SUPABASE_URL
-      ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).hostname : "";
-    if (parsed.protocol === "https:" && (
-      ["static.wixstatic.com", "i.ebayimg.com", "i.etsystatic.com"].includes(parsed.hostname) ||
-      (parsed.hostname === supabaseHost && parsed.pathname.startsWith("/storage/v1/object/public/"))
-    )) return parsed.href;
-  } catch { /* Invalid legacy photo URL. */ }
-  return null;
-}
-
 function toProduct(row: Row): Product {
   const legacy = legacyFor(row);
-  const photos = [imageUrl(row.image_url), ...(legacy?.imageUrls || []).map(imageUrl)]
-    .filter((url): url is string => !!url);
+  const host=process.env.NEXT_PUBLIC_SUPABASE_URL?new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).hostname:"";
+  const photos=[row.image_url,...(legacy?.imageUrls||[])].flatMap(value=>catalogImageUrls(value,host));
   return catalogQuality({
     id: row.id,
     slug: row.slug,

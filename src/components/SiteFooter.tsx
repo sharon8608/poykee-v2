@@ -1,9 +1,9 @@
-import { getT } from "@/lib/i18n/server";
+import { getT, getLocale } from "@/lib/i18n/server";
 import Link from "next/link";
 import Image from "next/image";
 
 export default async function SiteFooter() {
-  const t=await getT();
+  const t=await getT(),fr=(await getLocale())==="fr";
   return (
     <footer className="mt-auto border-t border-neutral-200 bg-neutral-50">
       <div className="mx-auto grid max-w-7xl grid-cols-2 gap-6 px-4 py-10 sm:px-6 md:gap-8 lg:grid-cols-4">
@@ -23,6 +23,7 @@ export default async function SiteFooter() {
             <Link href="/products?category=drawings">{t("Drawings")}</Link>
             <Link href="/products?category=prints">{t("Prints")}</Link>
             <Link href="/products?category=photography">{t("Photography")}</Link>
+            <Link href="/collections">{fr?"Collections thématiques":"Shop by subject"}</Link>
             <Link href="/products">{t("All Works")}</Link>
           </div>
         </div>
@@ -73,6 +74,15 @@ export default async function SiteFooter() {
         </div>
       </div>
 
+      <nav aria-label={fr?"Collections thématiques":"Thematic collections"} className="mx-auto flex max-w-7xl flex-wrap gap-x-5 gap-y-3 border-t border-neutral-200 px-4 py-5 text-xs text-neutral-600 sm:px-6">
+        <Link href="/collections/antique-landscape-paintings">{fr?"Paysages anciens":"Antique landscapes"}</Link>
+        <Link href="/collections/antique-religious-art">{fr?"Art religieux":"Religious art"}</Link>
+        <Link href="/collections/antique-etchings-engravings">{fr?"Gravures anciennes":"Antique engravings"}</Link>
+        <Link href="/collections/french-landscapes-and-village-scenes">{fr?"Paysages français":"French landscapes"}</Link>
+        <Link href="/collections/antique-art-under-400">{fr?"Art à moins de 400 USD":"Art under $400"}</Link>
+        <Link href="/collections/art-for-interior-designers-and-dealers">{fr?"Décorateurs et marchands":"Designers & dealers"}</Link>
+        <Link href="/collections" className="font-medium underline">{fr?"Toutes les collections":"All thematic collections"} →</Link>
+      </nav>
       <div className="border-t border-neutral-200 px-6 py-5 text-center text-xs text-neutral-500">
         © {new Date().getFullYear()} Poykee. {t("All rights reserved.")}
       </div>

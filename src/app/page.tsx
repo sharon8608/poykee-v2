@@ -1,5 +1,5 @@
 import Link from "next/link";
-import Image from "next/image";
+import CatalogThumbnail from "@/components/CatalogThumbnail";
 import CatalogSearch from "@/components/CatalogSearch";
 import { getLiveProducts } from "@/lib/catalog";
 import { weeklySelection } from "@/lib/weekly-selection";
@@ -40,13 +40,14 @@ export default async function Home() {
         <Link href="/products" className="text-sm font-medium underline underline-offset-4">{t("View all works","Voir toutes les œuvres")} →</Link>
       </div>
       {all?<div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:gap-x-8 md:grid-cols-3">{works.map(({product:p,en,fr:labelFr})=><article key={p.id} className="min-w-0">
-        <Link href={"/products/"+encodeURIComponent(p.slug)} className="group block"><div className="relative aspect-[5/4] overflow-hidden bg-[#f3f1ed] p-3 sm:p-5"><Image src={p.imageUrls[0]} alt={p.name} fill sizes="(max-width:767px) 46vw, 30vw" className="object-contain p-3 transition group-hover:scale-[1.025] sm:p-5"/></div>
+        <Link href={"/products/"+encodeURIComponent(p.slug)} className="group block"><div className="relative aspect-[5/4] overflow-hidden bg-[#f3f1ed] p-3 sm:p-5"><CatalogThumbnail key={p.imageUrls[0]} src={p.imageUrls[0]} alt={p.name}/></div>
         <p className="mt-4 text-xs font-semibold uppercase tracking-[.12em] text-[#78383f]">{fr?labelFr:en}</p><h3 className="mt-2 line-clamp-2 text-sm font-medium leading-6 sm:text-base">{p.name}</h3><p className="mt-1 text-sm">{new Intl.NumberFormat(fr?"fr-FR":"en-US",{style:"currency",currency:"USD",maximumFractionDigits:2}).format(p.price)}</p></Link>
         <Link href={"/products/"+encodeURIComponent(p.slug)+"#in-room"} className="mt-2 inline-flex min-h-11 items-center text-xs underline underline-offset-4">{t("Preview in a room","Voir dans un intérieur")} ↗</Link>
       </article>)}</div>:<p className="py-8 text-neutral-500">{t("The collection is temporarily unavailable. Please try again shortly.","La collection est temporairement indisponible. Réessayez dans quelques instants.")}</p>}
     </section>
+    <section className="mx-auto max-w-7xl px-5 pb-8 sm:px-10"><Link href="/collections" className="text-sm font-medium underline underline-offset-4">{t("Explore all thematic collections","Explorer toutes les collections thématiques")} →</Link></section>
     <section className="gallery-services"><div className="mx-auto grid max-w-7xl gap-8 px-5 py-9 sm:px-10 md:grid-cols-2">
-      <div><h2 className="text-2xl tracking-tight">{t("Imagine it in your home.","Imaginez-la chez vous.")}</h2><p className="mt-2 text-sm leading-6 text-neutral-600">{t("Try a virtual wall or your own room photograph on each artwork’s page.","Essayez un mur virtuel ou votre propre photo d’intérieur sur chaque fiche d’œuvre.")}</p>{works[0]&&<Link className="mt-3 inline-flex min-h-11 items-center underline underline-offset-4 text-sm" href={"/products/"+encodeURIComponent(works[0].product.slug)+"#in-room"}>{t("Try the room preview","Essayer la mise en situation")} →</Link>}</div>
+      <div><h2 className="text-2xl tracking-tight">{t("Imagine it in your home.","Imaginez-la chez vous.")}</h2><p className="mt-2 text-sm leading-6 text-neutral-600">{t("Try a virtual wall, upload your own room photograph or take a picture on your phone.","Essayez un mur virtuel, choisissez votre photo d’intérieur ou prenez-la directement avec votre téléphone.")}</p>{works[0]&&<Link className="mt-3 inline-flex min-h-11 items-center underline underline-offset-4 text-sm" href={"/products/"+encodeURIComponent(works[0].product.slug)+"#in-room"}>{t("Try the room preview","Essayer la mise en situation")} →</Link>}</div>
       <div><h2 className="text-2xl tracking-tight">{t("Sourcing for your business?","Vous achetez pour votre activité ?")}</h2><p className="mt-2 text-sm leading-6 text-neutral-600">{t("Build a selection for your shop, gallery or interiors and request professional terms.","Constituez une sélection pour votre boutique, galerie ou projets et demandez nos conditions professionnelles.")}</p><Link href="/trade" className="mt-3 inline-flex min-h-11 items-center underline underline-offset-4 text-sm">{t("Trade enquiries","Espace professionnels")} →</Link></div>
     </div></section>
   </main>;
