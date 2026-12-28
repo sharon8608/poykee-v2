@@ -1,11 +1,13 @@
 import {checkedInventoryPage,inventoryFilters,inventoryUrl,type InventoryPage,type InventoryEntry,type InventoryOffer} from "./browse-model.ts";
 export const statuses = {identified:"Identifiée, à compléter",ready:"Prête sur dossier",unidentified:"Non identifiée"} as const;
+export const registerStatusFilters={needs_information:"Informations à compléter",ready:statuses.ready,unidentified:statuses.unidentified} as const;
+export const registerRpcStatus=(status:string|null)=>status==="needs_information"?"identified":status;
 export const availabilityLabels:Record<string,string> = {confirmed:"Vérifiée",unconfirmed:"Non vérifiée"};
 export const marketplaces:Record<string,string> = {ebay:"eBay (tous comptes)",etsy:"Etsy Poykee",poykee:"Poykee"};
 export function registerFilters(p:Record<string,string|string[]|undefined>){
  const s=(k:string)=>typeof p[k]==="string"?p[k] as string:"";
  return {...inventoryFilters(p),folder:s("folder").trim().slice(0,160),
-  status:Object.hasOwn(statuses,s("status"))?s("status"):null,
+  status:s("status")==="identified"?"needs_information":Object.hasOwn(registerStatusFilters,s("status"))?s("status"):null,
   marketplace:Object.hasOwn(marketplaces,s("marketplace"))?s("marketplace"):null,
   availability:Object.hasOwn(availabilityLabels,s("availability"))?s("availability"):null,
   ref:/^[A-Za-z0-9][A-Za-z0-9_. /:-]{0,119}$/.test(s("ref"))?s("ref"):null};
@@ -18,7 +20,7 @@ export function registerUrl(f:ReturnType<typeof registerFilters>,page:number,ref
 }
 type Price={price:number|string|null;currency:string|null;date:string|null;source:string|null;scope:string|null};
 export type RegisterEntry=Omit<InventoryEntry,"offers">&{
- folder?:string|null;readiness?:"identified"|"ready"|"unidentified"|null;availability?:string|null;support?:string|null;signature?:string|null;condition?:string|null;can_correct?:boolean;
+ folder?:string|null;readiness?:"identified"|"ready"|"unidentified"|null;availability?:string|null;support?:string|null;signature?:string|null;condition?:string|null;can_correct?:boolean;needs_information?:boolean|null;
  offers:(InventoryOffer&{prices?:Price[]})[];photos?:{url:string;source:string|null}[];
 };
 export function checkedRegister(input:unknown){
@@ -26,7 +28,7 @@ export function checkedRegister(input:unknown){
  if(!v)return null;
  const p=v as Omit<InventoryPage,"rows">&{rows:RegisterEntry[]};
  const str=(x:unknown)=>x==null||typeof x==="string";
- return p.rows.every(r=>[r.folder,r.readiness,r.availability,r.support,r.signature,r.condition].every(str)&&(r.can_correct==null||typeof r.can_correct==="boolean")&&
+ return p.rows.every(r=>[r.folder,r.readiness,r.availability,r.support,r.signature,r.condition].every(str)&&(r.needs_information==null||typeof r.needs_information==="boolean")&&(r.can_correct==null||typeof r.can_correct==="boolean")&&
   (r.photos==null||Array.isArray(r.photos)&&r.photos.every(e=>e&&typeof e.url==="string"&&str(e.source)))&&
   r.offers.every(o=>o.prices==null||Array.isArray(o.prices)&&o.prices.every(x=>x&&
    (str(x.price)||typeof x.price==="number"&&Number.isFinite(x.price))&&[x.currency,x.date,x.source,x.scope].every(str))))?p:null;

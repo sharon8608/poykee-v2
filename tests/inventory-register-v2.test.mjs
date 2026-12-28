@@ -1,7 +1,7 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {sameAdminOrigin,validField,validRef} from "../src/lib/inventory/correction-model.ts";
-import {checkedRegister,photoUrl,registerFilters,registerUrl} from "../src/lib/inventory/register-v2.ts";
+import {checkedRegister,photoUrl,registerFilters,registerRpcStatus,registerUrl} from "../src/lib/inventory/register-v2.ts";
 
 test("v2 retains scoped filters and rejects arbitrary correction references",()=>{
  const f=registerFilters({stock:"FR",folder:"Rouleaux",status:"unidentified",marketplace:"ebay",availability:"unconfirmed",missing:"technique",limit:"200"});
@@ -28,4 +28,11 @@ test("registry response protects photo and price field shapes",()=>{
  const valid={total:1,rows:[{ref:"FR-A",stock:"FR",missing:[],offers:[{canal:"ebay",id_offre:"42",prices:[{price:"450",currency:"EUR",date:"2026-12-27",source:"Seller Hub",scope:"unité"}]}],photos:[{url:"data:image/jpeg;base64,/9j/ABC=",source:"Miniature"}],readiness:"unidentified",availability:"unconfirmed",can_correct:false}]};
  assert.equal(checkedRegister(valid),valid);
  assert.equal(checkedRegister({total:1,rows:[{...valid.rows[0],photos:[{url:7}]}]}),null);
+});
+
+test("information to complete remains a private workflow filter, preserved in links",()=>{
+ const f=registerFilters({status:"needs_information",stock:"IL"});
+ assert.equal(f.status,"needs_information");
+ assert.equal(registerRpcStatus(f.status),"identified");
+ assert.match(registerUrl(f,2),/stock=IL.*status=needs_information/);
 });
