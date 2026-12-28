@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import {requireAdmin} from "@/lib/auth/server";
 import {browseSaleOpportunities} from "@/lib/inventory/sale-store";
-import {channelLabels,flowLabels,groupSaleRows,saleHref,salePath,salesFilters,validSalePhoto,type SaleRow} from "@/lib/inventory/sale-model";
+import {canConfirmSaleRow,channelLabels,flowLabels,groupSaleRows,saleHref,salePath,salesFilters,validSalePhoto,type SaleRow} from "@/lib/inventory/sale-model";
 import ConfirmGroup from "./confirm-group";
 
 export const dynamic="force-dynamic";
@@ -27,7 +27,7 @@ export default async function SaleOpportunities({searchParams}:{searchParams:Pro
    <p className="mt-2 max-w-3xl text-sm leading-6 text-neutral-700">Prépare les œuvres pour eBay USA, dossier par dossier. « Non retrouvée » signifie qu’aucune annonce correspondante n’a été retrouvée dans les sources contrôlées. Cela ne prouve pas que l’œuvre n’a jamais été publiée. Les statuts eBay et Etsy proviennent de relevés datés.</p>
    <p className="mt-1 max-w-3xl text-sm leading-6 text-neutral-700">La confirmation couvre uniquement la présence physique des œuvres cochées. Les brouillons ci-dessous sont des aperçus privés : aucun bouton ne publie ni ne modifie une annonce.</p>
    {result?.counts&&<dl aria-label="Synthèse du registre" className="mt-5 grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
-    {([["Candidats eBay USA",result.counts.us_candidates],["Déjà commercialisées",result.counts.listed_any],["Présence non vérifiée",result.counts.unconfirmed],["Brouillons préparés",result.counts.prepared]] as const).map(([label,count])=>count===undefined?null:<div className="rounded border bg-white p-3" key={label}><dt className="text-neutral-600">{label}</dt><dd className="text-lg font-medium">{count.toLocaleString("fr-FR")}</dd></div>)}
+    {([["Candidats eBay USA",result.counts.us_candidates],["Déjà commercialisées",result.counts.listed_any],["Présence non vérifiée",result.counts.unconfirmed],["Brouillons préparés",result.counts.prepared],["Œuvres vendues documentées",result.counts.sold]] as const).map(([label,count])=>count===undefined?null:<div className="rounded border bg-white p-3" key={label}><dt className="text-neutral-600">{label}</dt><dd className="text-lg font-medium">{count.toLocaleString("fr-FR")}</dd></div>)}
    </dl>}
    <form method="get" action={salePath} className="my-5 grid gap-3 rounded-xl border bg-white p-4 sm:grid-cols-2 lg:grid-cols-4">
     <label className="text-sm">Pays du stock<select name="stock" className={input} defaultValue={f.country??""}><option value="">Tous</option><option value="IL">Israël</option><option value="FR">France</option></select></label>
@@ -41,16 +41,18 @@ export default async function SaleOpportunities({searchParams}:{searchParams:Pro
     <p role="status" className="mb-3 text-sm text-neutral-600">{result.rows.length?<>Résultats {(f.page-1)*f.size+1} à {(f.page-1)*f.size+result.rows.length} sur {result.total}</>:<>Aucune œuvre sur cette page · {result.total} résultat(s)</>}</p>
     {groups.map(g=><section key={g.stock+":"+g.folder} className="mb-5 rounded-xl border bg-white p-4">
      <h2 className="break-words text-lg font-medium">{g.stock==="IL"?"Israël":"France"} · {g.folder||"Dossier non renseigné"}</h2>
-     <ConfirmGroup folder={g.folder} eligible={Boolean(g.folder)&&g.rows.some(r=>r.availability==="unconfirmed")}>
+     <ConfirmGroup folder={g.folder} eligible={g.rows.some(canConfirmSaleRow)}>
       <div className="overflow-x-auto" role="region" aria-label="Œuvres du dossier" tabIndex={0}>
        <table className="w-full min-w-[820px] text-left text-sm">
-        <thead className="bg-neutral-100"><tr>{["Sélection","Aperçu","Œuvre et présence","eBay USA","Poykee","Etsy","Brouillon privé"].map(x=><th className="p-2" key={x} scope="col">{x}</th>)}</tr></thead>
+        <thead className="bg-neutral-100"><tr>{["Sélection","Aperçu","Œuvre et présence","Technique, dimensions et époque","Prix de référence sourcés","eBay USA","Poykee","Etsy","Brouillon privé"].map(x=><th className="p-2" key={x} scope="col">{x}</th>)}</tr></thead>
         <tbody>{g.rows.map(r=><tr className="border-b align-top" key={r.ref}>
-         <td className="p-2">{r.availability==="unconfirmed"&&g.folder?<input className="size-5" type="checkbox" name="refs" value={r.ref} aria-label={"Sélectionner "+r.ref}/>:<span aria-label="Non sélectionnable">—</span>}</td>
+         <td className="p-2">{canConfirmSaleRow(r)?<input className="size-5" type="checkbox" name="refs" value={r.ref} aria-label={"Sélectionner "+r.ref}/>:<span aria-label="Non sélectionnable">—</span>}</td>
          <td className="p-2"><Thumbnail value={r.photo}/></td>
-         <th className="max-w-56 p-2 font-medium" scope="row">{r.titre||"Sans titre renseigné"}<div className="mt-1 text-xs font-normal">{r.ref} · {flowLabels[r.state]}</div>
-          <div className="mt-1 text-xs font-normal">{r.availability==="confirmed"?"Présence physique confirmée":"Présence physique non vérifiée"}{r.confirmed_at?" · "+r.confirmed_at.slice(0,10):""}</div>
+         <th className="max-w-56 p-2 font-medium" scope="row">{r.sold&&<span className="mb-1 inline-flex rounded border border-red-200 bg-red-50 px-2 py-1 text-xs font-semibold text-red-900">Vendue · non sélectionnable</span>}<div>{r.titre||"Sans titre renseigné"}</div><div className="mt-1 text-xs font-normal">{r.ref} · {flowLabels[r.state]}</div>
+          <div className="mt-1 text-xs font-normal">{r.sold?"Disponibilité à la vente : non (vente documentée)":r.availability==="confirmed"?"Présence physique confirmée":"Présence physique non vérifiée"}{r.confirmed_at?" · "+r.confirmed_at.slice(0,10):""}</div>
          </th>
+         <td className="min-w-36 p-2 text-xs"><dl className="space-y-1">{[["Technique",r.technique],["Dimensions",r.dimensions],["Époque",r.period]].map(([label,v])=><div key={label}><dt className="inline text-neutral-600">{label} : </dt><dd className="inline">{v||"Non renseigné"}</dd></div>)}</dl></td>
+         <td className="min-w-40 p-2 text-xs"><PriceEvidence row={r}/></td>
          <td className="p-2 text-xs">{channelLabels[r.ebay_us]}</td><td className="p-2 text-xs">{channelLabels[r.poykee]}</td><td className="p-2 text-xs">{channelLabels[r.etsy]}</td>
          <td className="p-2"><DraftPreview row={r}/></td>
         </tr>)}</tbody>
@@ -75,16 +77,28 @@ function Thumbnail({value}:{value?:string|null}){
 }
 function DraftPreview({row}:{row:SaleRow}){
  const d=row.draft;
- if(row.draft_state!=="prepared"||!d)return <div className="min-w-40 text-xs text-neutral-600"><strong>Brouillon bloqué</strong>{row.blocked_reason&&<p className="mt-1">{row.blocked_reason}</p>}</div>;
+ if(row.sold)return <p className="min-w-36 text-xs">Aucun brouillon actif · vente documentée.</p>;
+ if(row.draft_state==="blocked"||!d)return <div className="min-w-40 text-xs text-neutral-600"><strong>Brouillon bloqué</strong>{row.blocked_reason&&<p className="mt-1">{row.blocked_reason}</p>}</div>;
  return <details className="min-w-40 text-xs">
-  <summary className="cursor-pointer font-medium underline">Aperçu du brouillon eBay USA</summary>
+  <summary className="cursor-pointer font-medium underline">{row.draft_state==="pending_confirmation"?"Aperçu privé · présence à confirmer":"Aperçu du brouillon eBay USA"}</summary>
   <div className="mt-2 max-w-sm space-y-2 rounded border bg-neutral-50 p-3">
    <p><strong>{d.title}</strong></p>
    {d.photo&&d.photo!==row.photo&&<Thumbnail value={d.photo}/>}
    {d.description?<p className="whitespace-pre-wrap">{d.description}</p>:<p className="text-neutral-600">Aucune description source : champ laissé vide.</p>}
    {d.description_source&&<p className="text-neutral-600">Source description : {d.description_source}</p>}
    {d.reference_price!=null&&d.reference_price!==""?<p>Prix de référence : {d.reference_price} {d.currency||"devise non renseignée"}{d.price_source?" · "+d.price_source:""}.</p>:<p>Prix eBay USA non fixé.</p>}
+   {row.draft_state==="pending_confirmation"&&<p className="font-medium">Présence physique à confirmer avant de considérer ce brouillon prêt.</p>}
+   {row.blocked_reason&&<p className="text-neutral-600">{row.blocked_reason}</p>}
    <p className="text-neutral-600">Aperçu interne · non publié.</p>
   </div>
  </details>;
+}
+
+function PriceEvidence({row}:{row:SaleRow}){
+ const prices=row.prices?.filter(p=>p.price!=null&&p.price!=="")??[];
+ if(!prices.length)return <p className="text-neutral-600">Aucun prix de référence attesté</p>;
+ return <ul className="space-y-2">{prices.map((p,i)=><li key={i} className="border-l pl-2">
+  <strong>{p.price} {p.currency||"devise non renseignée"}</strong>
+  <div className="text-neutral-600">{[p.channel,p.market,p.date,p.source].filter(Boolean).join(" · ")||"Source et date non renseignées"}</div>
+ </li>)}</ul>;
 }

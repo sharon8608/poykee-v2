@@ -1,11 +1,20 @@
 "use client";
-import {useActionState,type ReactNode} from "react";
+import {useActionState,useRef,type ReactNode} from "react";
 import {confirmPhysicalSelection,type ConfirmState} from "./actions";
+import {setDisplayedSelections} from "@/lib/inventory/sale-model";
 const initial:ConfirmState={};
 export default function ConfirmGroup({folder,children,eligible}:{folder:string;children:ReactNode;eligible:boolean}){
  const [state,action,pending]=useActionState(confirmPhysicalSelection,initial);
- return <form action={action} className="mt-3">
+ const scope=useRef<HTMLFormElement>(null);
+ function checkDisplayed(wanted:boolean){
+  setDisplayedSelections(scope.current,wanted);
+ }
+ return <form ref={scope} action={action} className="mt-3">
    <input type="hidden" name="folder" value={folder}/>
+   {eligible&&<div className="mb-2 flex flex-wrap gap-2">
+    <button type="button" disabled={pending} onClick={()=>checkDisplayed(true)} className="min-h-11 rounded border px-3 text-sm">Tout cocher dans ce dossier (page affichée)</button>
+    <button type="button" disabled={pending} onClick={()=>checkDisplayed(false)} className="min-h-11 rounded border px-3 text-sm">Tout décocher dans ce dossier</button>
+   </div>}
    {children}
    {eligible&&<div className="mt-3 flex flex-wrap items-center gap-3 border-t pt-3">
     <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="checked_physically" required/>J’ai vérifié physiquement les œuvres sélectionnées dans ce dossier.</label>
