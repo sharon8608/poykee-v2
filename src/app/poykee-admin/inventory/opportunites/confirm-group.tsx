@@ -3,8 +3,8 @@ import {useActionState,useRef,type ReactNode} from "react";
 import {confirmPhysicalSelection,type ConfirmState} from "./actions";
 import {setDisplayedSelections} from "@/lib/inventory/sale-model";
 const initial:ConfirmState={};
-export default function ConfirmGroup({folder,children,eligible}:{folder:string;children:ReactNode;eligible:boolean}){
- const [state,action,pending]=useActionState(confirmPhysicalSelection,initial);
+export default function ConfirmGroup({folder,children,eligible,returnTo}:{folder:string;returnTo:string;children:ReactNode;eligible:boolean}){
+ const [state,action,pending]=useActionState(confirmPhysicalSelection,initial,returnTo);
  const scope=useRef<HTMLFormElement>(null);
  function checkDisplayed(wanted:boolean){
   setDisplayedSelections(scope.current,wanted);

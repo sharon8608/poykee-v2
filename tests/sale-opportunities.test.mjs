@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {canConfirmSaleRow,confirmSelection,groupSaleRows,salesFilters,saleHref,validSalePhoto,validatedSaleData,setDisplayedSelections} from "../src/lib/inventory/sale-model.ts";
 test("filters preserve physical stock and separate opportunity states",()=>{
  const f=salesFilters({stock:"FR",folder:"Rouleaux / Done",state:"uncertain",limit:"100",page:"2"});
- assert.deepEqual(f,{country:"FR",folder:"Rouleaux / Done",state:"uncertain",size:100,page:2});
+ assert.deepEqual(f,{channel:"ebay_us",country:"FR",folder:"Rouleaux / Done",state:"uncertain",size:100,page:2});
  assert.match(saleHref(f,3),/stock=FR&folder=Rouleaux\+%2F\+Done&state=uncertain&limit=100&page=3$/);
  assert.equal(salesFilters({stock:"US",state:"constructor",limit:"500",page:"0"}).state,"opportunity");
 });
@@ -48,4 +48,20 @@ test("check-all changes only eligible refs of the supplied folder, never the phy
  setDisplayedSelections(form,true);assert.deepEqual(first.map(x=>x.checked),[true,true]);
  assert.equal(other[0].checked,false);assert.equal(attestation.checked,false);
  setDisplayedSelections(form,false);assert.deepEqual(first.map(x=>x.checked),[false,false]);
+});
+
+test("marketplace selectors are closed and preserve filters and pagination",()=>{
+ const v=salesFilters({channel:"etsy",stock:"IL",folder:"Tirages",state:"all"});
+ assert.equal(v.channel,"etsy");
+ assert.match(saleHref(v,3),/channel=etsy&stock=IL&folder=Tirages&state=all&page=3$/);
+ assert.equal(salesFilters({channel:"poykee"}).channel,"poykee");
+ for(const channel of ["__proto__","constructor","other",["etsy","poykee"]])
+  assert.equal(salesFilters({channel}).channel,"ebay_us");
+});
+test("non-USA draft preserves sourced data without requiring a US market or price",()=>{
+ const row={ref:"IL-1",stock:"IL",folder:"Tirages",titre:null,state:"opportunity",availability:"unconfirmed",ebay_us:"listed",poykee:"not_found",etsy:"not_found",draft_state:"pending_confirmation",draft:{title:"Estampe",market:"Poykee",reference_price:null,description:null}};
+ const result=validatedSaleData({total:1,rows:[row],counts:{channel_candidates:1}});
+ assert.equal(result.counts.channel_candidates,1);
+ assert.equal(result.rows[0].draft.reference_price,null);
+ assert.equal(validatedSaleData({total:1,rows:[{...row,draft:{...row.draft,market:{}}}]}),null);
 });
