@@ -55,7 +55,7 @@ export function RestoreSelection({ request = "", current }: { request?: string; 
   const t=useT();
   const ids = useSelection();
   const different = ids.length > 0 && ids.join(",") !== current.join(",");
-  return different ? <Link href={selectionHref(ids, request)} className="inline-flex min-h-11 items-center rounded border border-[#171717] px-4 text-sm font-medium">Review saved selection ({ids.length})</Link> : null;
+  return different ? <Link href={selectionHref(ids, request)} className="inline-flex min-h-11 items-center rounded border border-[#171717] px-4 text-sm font-medium">{t("Review my selection")} ({ids.length})</Link> : null;
 }
 export function RemoveArtwork({ id, current, request = "" }: { id: string; current: string[]; request?: string }) {
   const t=useT();

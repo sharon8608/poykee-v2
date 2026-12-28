@@ -3,10 +3,11 @@ import CatalogThumbnail from "@/components/CatalogThumbnail";
 import CatalogSearch from "@/components/CatalogSearch";
 import { getLiveProducts } from "@/lib/catalog";
 import { weeklySelection } from "@/lib/weekly-selection";
+import {documentedSizeCm,formatSizeCm,localizeDimensions} from "@/lib/dimensions";
 import { getLocale } from "@/lib/i18n/server";
 export const dynamic = "force-dynamic";
 export default async function Home() {
-  const fr=(await getLocale())==="fr";
+  const lang=await getLocale(),fr=lang==="fr";
   const t=(en:string,french:string)=>fr?french:en;
   const all=await getLiveProducts().catch(()=>null);
   const works=all?weeklySelection(all):[];
@@ -39,15 +40,15 @@ export default async function Home() {
         <div><p className="gallery-eyebrow">{t("A new selection each week","Une nouvelle sélection chaque semaine")}</p><h2 className="mt-3 text-3xl tracking-tight sm:text-4xl">{t("The weekly edit","La sélection de la semaine")}</h2></div>
         <Link href="/products" className="text-sm font-medium underline underline-offset-4">{t("View all works","Voir toutes les œuvres")} →</Link>
       </div>
-      {all?<div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:gap-x-8 md:grid-cols-3">{works.map(({product:p,en,fr:labelFr})=><article key={p.id} className="min-w-0">
+      {all?<div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:gap-x-8 md:grid-cols-3">{works.map(({product:p,en,fr:labelFr})=>{const size=documentedSizeCm(p.description);return <article key={p.id} className="min-w-0">
         <Link href={"/products/"+encodeURIComponent(p.slug)} className="group block"><div className="relative aspect-[5/4] overflow-hidden bg-[#f3f1ed] p-3 sm:p-5"><CatalogThumbnail key={p.imageUrls[0]} src={p.imageUrls[0]} alt={p.name}/></div>
-        <p className="mt-4 text-xs font-semibold uppercase tracking-[.12em] text-[#78383f]">{fr?labelFr:en}</p><h3 className="mt-2 line-clamp-2 text-sm font-medium leading-6 sm:text-base">{p.name}</h3><p className="mt-1 text-sm">{new Intl.NumberFormat(fr?"fr-FR":"en-US",{style:"currency",currency:"USD",maximumFractionDigits:2}).format(p.price)}</p></Link>
+        <p className="mt-4 text-xs font-semibold uppercase tracking-[.12em] text-[#78383f]">{fr?labelFr:en}</p><h3 className="mt-2 line-clamp-2 text-sm font-medium leading-6 sm:text-base">{localizeDimensions(p.name,lang)}</h3>{size&&<p className="mt-1 text-xs text-neutral-500">{formatSizeCm(size,lang)}</p>}<p className="mt-1 text-sm">{new Intl.NumberFormat(fr?"fr-FR":"en-US",{style:"currency",currency:"USD",maximumFractionDigits:2}).format(p.price)}</p></Link>
         <Link href={"/products/"+encodeURIComponent(p.slug)+"#in-room"} className="mt-2 inline-flex min-h-11 items-center text-xs underline underline-offset-4">{t("Preview in a room","Voir dans un intérieur")} ↗</Link>
-      </article>)}</div>:<p className="py-8 text-neutral-500">{t("The collection is temporarily unavailable. Please try again shortly.","La collection est temporairement indisponible. Réessayez dans quelques instants.")}</p>}
+      </article>})}</div>:<p className="py-8 text-neutral-500">{t("The collection is temporarily unavailable. Please try again shortly.","La collection est temporairement indisponible. Réessayez dans quelques instants.")}</p>}
     </section>
     <section className="mx-auto max-w-7xl px-5 pb-8 sm:px-10"><Link href="/collections" className="text-sm font-medium underline underline-offset-4">{t("Explore all thematic collections","Explorer toutes les collections thématiques")} →</Link></section>
     <section className="gallery-services"><div className="mx-auto grid max-w-7xl gap-8 px-5 py-9 sm:px-10 md:grid-cols-2">
-      <div><h2 className="text-2xl tracking-tight">{t("Imagine it in your home.","Imaginez-la chez vous.")}</h2><p className="mt-2 text-sm leading-6 text-neutral-600">{t("Try a virtual wall, upload your own room photograph or take a picture on your phone.","Essayez un mur virtuel, choisissez votre photo d’intérieur ou prenez-la directement avec votre téléphone.")}</p>{works[0]&&<Link className="mt-3 inline-flex min-h-11 items-center underline underline-offset-4 text-sm" href={"/products/"+encodeURIComponent(works[0].product.slug)+"#in-room"}>{t("Try the room preview","Essayer la mise en situation")} →</Link>}</div>
+      <div><h2 className="text-2xl tracking-tight">{t("Imagine it in your home.","Imaginez-la chez vous.")}</h2><p className="mt-2 text-sm leading-6 text-neutral-600">{t("Try a realistic sample interior, upload your own room photograph or take a picture on your phone.","Essayez un intérieur de démonstration réaliste, choisissez votre photo d’intérieur ou prenez-la directement avec votre téléphone.")}</p>{works[0]&&<Link className="mt-3 inline-flex min-h-11 items-center underline underline-offset-4 text-sm" href={"/products/"+encodeURIComponent(works[0].product.slug)+"#in-room"}>{t("Try the room preview","Essayer la mise en situation")} →</Link>}</div>
       <div><h2 className="text-2xl tracking-tight">{t("Sourcing for your business?","Vous achetez pour votre activité ?")}</h2><p className="mt-2 text-sm leading-6 text-neutral-600">{t("Build a selection for your shop, gallery or interiors and request professional terms.","Constituez une sélection pour votre boutique, galerie ou projets et demandez nos conditions professionnelles.")}</p><Link href="/trade" className="mt-3 inline-flex min-h-11 items-center underline underline-offset-4 text-sm">{t("Trade enquiries","Espace professionnels")} →</Link></div>
     </div></section>
   </main>;

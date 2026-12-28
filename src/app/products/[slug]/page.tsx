@@ -1,7 +1,7 @@
 import { getT } from "@/lib/i18n/server";
 import ArtworkPhoto from "@/components/ArtworkPhoto";
 import RoomPreview from "@/components/RoomPreview";
-import {recordedDimensions} from "@/lib/catalog-quality";
+import {documentedSizeCm,formatSizeCm,localizeDimensions} from "@/lib/dimensions";
 import {getLocale} from "@/lib/i18n/server";
 import Link from "next/link";
 import type { Metadata } from "next";
@@ -31,11 +31,12 @@ export async function generateMetadata({
     };
   }
 
+  const lang=await getLocale(),localizedName=localizeDimensions(product.name,lang),localizedDescription=localizeDimensions(product.description,lang);
   return {
-    title: product.name,
-    openGraph:{type:"website",title:product.name,description:product.description.replace(/\s+/g," ").slice(0,155),images:product.imageUrls.slice(0,1)},
+    title: localizedName,
+    openGraph:{type:"website",title:localizedName,description:localizedDescription.replace(/\s+/g," ").slice(0,155),images:product.imageUrls.slice(0,1)},
     description:
-      product.description.replace(/\s+/g," ").slice(0, 155) ||
+      localizedDescription.replace(/\s+/g," ").slice(0, 155) ||
       `${product.name} — antique and vintage art at Poykee.`,
     alternates: {
       canonical: `https://poykee.com/products/${product.slug}`,
@@ -44,16 +45,17 @@ export async function generateMetadata({
 }
 
 export default async function ProductPage({ params }: PageProps) {
-  const t=await getT(),fr=(await getLocale())==="fr";
+  const t=await getT(),lang=await getLocale(),fr=lang==="fr";
   const { slug } = await params;
 
   const product = await getLiveProductBySlug(slug);
   if (!product) notFound();
-  const { name: title, price, imageUrls: images, collection: collections } = product;
-  const description = product.description || t("Contact us for more information about this artwork.");
+  const { price, imageUrls: images, collection: collections } = product;
+  const title=localizeDimensions(product.name,lang),size=documentedSizeCm(product.description);
+  const description = localizeDimensions(product.description,lang) || t("Contact us for more information about this artwork.");
   const available = product.visible && product.inventory > 0 && price > 0;
 
-  const schema = {"@context":"https://schema.org","@type":"Product",name:title,description:product.description,image:images,url:"https://poykee.com/products/"+encodeURIComponent(product.slug),...(product.sku?{sku:product.sku}:{}),...(available?{offers:{"@type":"Offer",priceCurrency:"USD",price:price,url:"https://poykee.com/products/"+encodeURIComponent(product.slug)}}:{})};
+  const schema = {"@context":"https://schema.org","@type":"Product",name:title,description,image:images,url:"https://poykee.com/products/"+encodeURIComponent(product.slug),...(product.sku?{sku:product.sku}:{}),...(available?{offers:{"@type":"Offer",priceCurrency:"USD",price:price,url:"https://poykee.com/products/"+encodeURIComponent(product.slug)}}:{})};
   return (
     <main className="min-h-screen bg-white text-neutral-950">
       <script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(schema).replace(/</g,"\\u003c")}}/>
@@ -122,7 +124,7 @@ export default async function ProductPage({ params }: PageProps) {
           )}
         </div>
         {images.length > 0 && <div className="min-w-0 space-y-6 lg:col-start-1 lg:row-start-2">
-          <RoomPreview src={images[0]} title={title} dimensions={recordedDimensions(product.description)}/>
+          <RoomPreview src={images[0]} title={title} dimensions={size?formatSizeCm(size,lang):null}/>
           {images.length>1&&<>
           <h2 className="text-lg font-light">{t("Additional photographs")}</h2>
           {images.slice(1,10).map((image,index) => <ArtworkPhoto key={image+index} src={image} alt={title+" image "+(index+2)}/>)}

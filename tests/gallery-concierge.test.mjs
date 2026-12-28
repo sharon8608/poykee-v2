@@ -28,7 +28,7 @@ test("catalogue assistant searches without claiming verified stock or enabling o
   const p=work("religion","Madonna and Child","Paintings");
   const args={products:[p],facts:[],lang:"en",negotiationEnabled:true,verified:false};
   const result=converse({...args,messages:["Religious paintings under $400"],focusId:null});
-  assert.equal(result.count,1);assert.match(result.text,/published catalogue/);assert.equal(result.offerAvailable,false);assert.equal(result.artworks[0].dimensions,"34 × 24 cm");
+  assert.equal(result.count,1);assert.match(result.text,/published catalogue/);assert.equal(result.offerAvailable,false);assert.equal(result.artworks[0].dimensions,"13.39 × 9.45 in");
   const offer=converse({...args,messages:["can I make an offer"],focusId:p.id});
   assert.equal(offer.offerAvailable,false);assert.equal(offer.contact,true);
   const detail=converse({...args,messages:["dimensions"],focusId:p.id});assert.match(detail.text,/Physical availability must be confirmed/);

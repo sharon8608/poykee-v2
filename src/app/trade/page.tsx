@@ -1,6 +1,7 @@
-import { getT } from "@/lib/i18n/server";
+import { getT, getLocale } from "@/lib/i18n/server";
 import type { Metadata } from "next";
-import Image from "next/image";
+import CatalogThumbnail from "@/components/CatalogThumbnail";
+import {documentedSizeCm,formatSizeCm,localizeDimensions} from "@/lib/dimensions";
 import Link from "next/link";
 import { getActor, tradePortalEnabled, tradeWritesEnabled } from "@/lib/auth/server";
 import { getConciergeProducts, verifiedStockEnabled } from "@/lib/concierge/stock-store";
@@ -14,7 +15,7 @@ export const dynamic = "force-dynamic";
 const dollars = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 
 export default async function TradePage({ searchParams }: { searchParams: Promise<{ item?: string | string[]; request?: string | string[]; payment?: string | string[] }> }) {
-  const t=await getT();
+  const t=await getT(),lang=await getLocale();
   const params = await searchParams;
   const portal = tradePortalEnabled();
   const actor = portal ? await getActor() : null;
@@ -44,16 +45,17 @@ export default async function TradePage({ searchParams }: { searchParams: Promis
         <p className="mt-2 text-sm leading-6 text-neutral-600">{verifiedStockEnabled() ? t("Selection checked against the verified stock register. This is not a reservation; final availability still requires confirmation.") : t("A selection is not a reservation or order. Physical availability is always subject to confirmation.")}</p>
         {catalog === null ? <p role="status" className="mt-4 rounded border border-neutral-200 bg-white p-4">{t("The catalog is temporarily unavailable. Please try again to verify your selection.")}</p> : unavailable > 0 && <p role="status" className="mt-4 rounded border border-[#b5b5b5] bg-[#fafafa] p-4 text-sm">{unavailable} {t("selected work(s) are not currently eligible for a quote request. They have been excluded from the quote request.")}</p>}
         <div className="mt-4 space-y-3">
-          {works.map(work => <article key={work.id} className="flex min-w-0 gap-3 rounded-lg border border-neutral-200 bg-white p-3">
+          {works.map(work => {const size=documentedSizeCm(work.description);return <article key={work.id} className="flex min-w-0 gap-3 rounded-lg border border-neutral-200 bg-white p-3">
             <div className="relative h-24 w-20 shrink-0 overflow-hidden rounded bg-[#f3f3f3] sm:w-24">
-              <Image src={work.imageUrls[0]} alt={work.name} fill sizes="96px" className="object-contain" />
+              <CatalogThumbnail src={work.imageUrls[0]} alt={work.name}/>
             </div>
             <div className="min-w-0 flex-1">
-              <Link href={"/products/" + encodeURIComponent(work.slug)} className="block break-words text-sm font-medium leading-5 underline">{work.name}</Link>
+              <Link href={"/products/" + encodeURIComponent(work.slug)} className="block break-words text-sm font-medium leading-5 underline">{localizeDimensions(work.name,lang)}</Link>
+              {size&&<p className="mt-1 text-xs text-neutral-600">{formatSizeCm(size,lang)}</p>}
               <p className="mt-2 text-sm">{work.price > 0 ? dollars.format(work.price) : t("Price on request")}</p>
               <RemoveArtwork id={work.id} current={ids} request={request} />
             </div>
-          </article>)}
+          </article>})}
         </div>
         {!works.length && catalog !== null && <div className="mt-4 rounded-lg border border-neutral-200 bg-white p-5 text-sm text-neutral-600">{t("No selected works yet. You can still tell us about the artworks you want.")}</div>}
         {works.length > 0 && <div className="mt-4 rounded-lg bg-[#f3f3f3] p-4">

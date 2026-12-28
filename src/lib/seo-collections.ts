@@ -1,7 +1,8 @@
 import type {Product} from "./products";
+import {documentedSizeCm} from "./dimensions.ts";
 
 type Copy={title:string;description:string;guide:string};
-type Kind="landscape"|"portrait"|"still-life"|"religious"|"drawing"|"print"|"photo"|"french"|"budget"|"trade";
+type Kind="landscape"|"portrait"|"still-life"|"religious"|"drawing"|"print"|"photo"|"french"|"budget"|"trade"|"small"|"budget200"|"19th";
 type Collection={slug:string;kind:Kind;en:Copy;fr:Copy;related:string[]};
 export const seoCollections:Collection[]=[
  {slug:"antique-landscape-paintings",kind:"landscape",
@@ -44,6 +45,18 @@ export const seoCollections:Collection[]=[
  en:{title:"Antique Art for Interior Designers & Art Dealers",description:"Source individual antique and vintage artworks for design projects, galleries, antique shops and resale. Request a professional art selection from Poykee.",guide:"Tell Poykee your preferred subjects, sizes, budget range, quantity and delivery destination. Build a selection from the catalogue or ask the art finder for a tailored group of works, then request a trade quote. Prices, physical availability, packing and delivery are confirmed individually. Professional bank transfer may be requested; no minimum quantity or discount is promised without a quote."},
  fr:{title:"Art ancien pour décorateurs et marchands professionnels",description:"Sélectionnez des œuvres anciennes et vintage pour vos projets de décoration, galeries, boutiques et revente. Demandez une sélection professionnelle à Poykee.",guide:"Communiquez vos sujets, formats, tarifs souhaités, quantités et destination. Constituez une sélection ou sollicitez l’assistant, puis demandez un devis professionnel. Les prix, la disponibilité physique, l’emballage et la livraison sont confirmés individuellement. Le paiement par virement peut être demandé, sans remise ou minimum promis d’avance."},
  related:["antique-art-under-400","antique-landscape-paintings","antique-still-life-paintings"]},
+ {slug:"small-antique-art-and-gallery-wall",kind:"small",
+ en:{title:"Small Antique Art for Gallery Walls",description:"Find antique and vintage artworks with documented measurements of 10 inches or less on the longest side, for intimate spaces and gallery walls.",guide:"Use the listed measurements to plan a group of small portraits, landscapes and works on paper. Compare the longest side and keep room for any future frame. Dimensions describe the recorded artwork or support, not necessarily the final framed size. Try the room preview or ask for a curated selection."},
+ fr:{title:"Petites œuvres anciennes et murs de tableaux",description:"Retrouvez les œuvres anciennes et vintage avec des dimensions documentées de 25,4 cm maximum sur le côté le plus long.",guide:"Composez un mur de petits portraits, paysages et œuvres sur papier. Comparez le côté le plus long et prévoyez la place d’un éventuel cadre. Les dimensions indiquées ne correspondent pas nécessairement au format encadré. Essayez la mise en situation ou demandez une sélection."},
+ related:["antique-drawings","antique-art-under-200","art-for-interior-designers-and-dealers"]},
+ {slug:"antique-art-under-200",kind:"budget200",
+ en:{title:"Original Antique & Vintage Art Under $200",description:"Shop the Poykee selection of listed paintings, drawings, prints and photographs priced below $200 USD, before shipping.",guide:"Start with a single artwork or combine small pieces for a gallery wall. Compare size, medium and condition before purchasing. Designers and dealers can collect a group of works using the selection button and ask for a single trade quote. Prices and physical availability remain subject to confirmation."},
+ fr:{title:"Art ancien et vintage à moins de 200 USD",description:"Retrouvez peintures, dessins, estampes et photographies dont le prix catalogue est inférieur à 200 dollars américains, hors livraison.",guide:"Choisissez une œuvre ou réunissez plusieurs petits formats. Comparez les dimensions, la technique et l’état avant l’achat. Les décorateurs et marchands peuvent constituer une sélection et demander un devis groupé. Les prix et la disponibilité physique sont à confirmer."},
+ related:["antique-art-under-400","small-antique-art-and-gallery-wall","art-for-interior-designers-and-dealers"]},
+ {slug:"19th-century-paintings",kind:"19th",
+ en:{title:"19th Century Antique Paintings",description:"Explore paintings classified in the 19th century in the Poykee catalogue, including landscapes, portraits and still lifes.",guide:"Look for a documented date, signature or period description on each listing. A catalogue period is not a certificate of authenticity; ask for photographs of the reverse and signature or more detail on the attribution. Use the concierge to refine by subject or budget."},
+ fr:{title:"Peintures anciennes du XIXe siècle",description:"Découvrez les peintures classées au XIXe siècle dans le catalogue Poykee : paysages, portraits et natures mortes.",guide:"Consultez la date, la signature et l’époque documentées sur la fiche. Une période de catalogue n’est pas un certificat d’authenticité ; demandez une photographie du verso ou de la signature et des précisions sur l’attribution si nécessaire."},
+ related:["antique-landscape-paintings","antique-portrait-paintings","antique-still-life-paintings"]}
 ];
 const norm=(s:string)=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
 export function collectionMatching(p:Product,kind:Kind){
@@ -71,6 +84,9 @@ export function collectionMatching(p:Product,kind:Kind){
  case "french":return (painting||drawing)&&landscape&&/\b(?:france|french|paris|lyon|provence|normandy|normandie|brittany|bretagne|marseille|bordeaux|cannes|alsace|dordogne|auvergne|bourgogne|burgundy|touraine|savoie|savoy|montmartre|loire|seine|toulouse|avignon|saint tropez|camargue)\b/.test(title);
  case "budget":return visual&&Number.isFinite(p.price)&&p.price>0&&p.price<400;
  case "trade":return visual&&Number.isFinite(p.price)&&p.price>0;
+ case "budget200":return visual&&Number.isFinite(p.price)&&p.price>0&&p.price<200;
+ case "small":{const size=documentedSizeCm(p.description);return visual&&!!size&&Math.max(size.first,size.second)<=25.4;}
+ case "19th":return painting&&p.collection.some(c=>/^19th(?: century)? Paintings$/i.test(c.trim()))&&!/\b20th century\b/.test(title);
  }
 }
 export function selectCollection(products:Product[],kind:Kind){

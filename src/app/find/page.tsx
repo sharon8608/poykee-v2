@@ -1,6 +1,7 @@
 import { getLocale, getT } from "@/lib/i18n/server";
 import type { Metadata } from "next";
-import Image from "next/image";
+import CatalogThumbnail from "@/components/CatalogThumbnail";
+import {documentedSizeCm,formatSizeCm,localizeDimensions} from "@/lib/dimensions";
 import Link from "next/link";
 import { getConciergeProducts, verifiedStockEnabled } from "@/lib/concierge/stock-store";
 import { artTypes, parseCriteria, refineCriteria, MAX_FOLLOW_UPS, searchArtworks } from "@/lib/concierge/search";
@@ -137,13 +138,14 @@ export default async function FindPage({ searchParams }: { searchParams: Promise
           <p className="mt-4 max-w-3xl text-sm leading-6 text-neutral-600">{verifiedStockEnabled() ? t("These results match the verified stock register and published catalog. Availability, dimensions, condition and final price still require confirmation.") : t("These are matches from our published catalog, not a confirmed physical stock check. Prices are listed in USD before shipping. Please enquire to confirm availability, dimensions, condition and price.")}</p>
           {results.length ? <>
             <div className="mt-6 grid grid-cols-2 gap-3 sm:gap-5 md:grid-cols-3 xl:grid-cols-4">
-              {results.map(product => (
+              {results.map(product => {const size=documentedSizeCm(product.description);return (
                 <article className="flex min-w-0 flex-col overflow-hidden rounded-lg border border-neutral-200 bg-white" key={product.id}>
                   <div className="relative aspect-[4/5] bg-[#f3f3f3]">
-                    <Image src={product.imageUrls[0]} alt={product.name} fill sizes="(max-width: 767px) 45vw, (max-width: 1279px) 30vw, 25vw" className="object-contain p-3" />
+                    <CatalogThumbnail src={product.imageUrls[0]} alt={product.name}/>
                   </div>
                   <div className="flex min-w-0 flex-1 flex-col p-3 sm:p-4">
-                    <h3 className="break-words text-sm font-medium leading-5 sm:leading-6">{product.name}</h3>
+                    <h3 className="break-words text-sm font-medium leading-5 sm:leading-6">{localizeDimensions(product.name,locale)}</h3>
+                    {size&&<p className="mt-1 text-xs text-neutral-600">{formatSizeCm(size,locale)}</p>}
                     <p className="mt-2 text-lg">{product.price > 0 ? dollars.format(product.price) : t("Price on request")}</p>
                     <div className="mt-auto space-y-2 pt-4">
                       <SelectArtwork id={product.id} />
@@ -152,7 +154,7 @@ export default async function FindPage({ searchParams }: { searchParams: Promise
                     </div>
                   </div>
                 </article>
-              ))}
+              )})}
             </div>
             {pages > 1 && <nav aria-label={t("Search results pages")} className="mt-8 flex items-center justify-center gap-5 text-sm">
               {page > 1 && <Link className="underline" href={pageLink(page - 1)}>{t("Previous")}</Link>}

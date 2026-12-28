@@ -30,7 +30,7 @@ test("SEO collections exclude nonpublic items and misleading subjects",()=>{
  assert.equal(collectionMatching(p("Portrait",{visible:false}),"portrait"),false);
  assert.equal(collectionMatching(p("Pencil drawing landscape",{description:"Pencil on paper"}),"landscape"),false);
  assert.equal(selectCollection([p("Landscape B"),p("Landscape A")],"landscape")[0].name,"Landscape A");
- assert.equal(new Set(seoCollections.map(c=>c.slug)).size,10);assert.ok(seoCollections.every(c=>c.en.guide&&c.fr.guide));
+ assert.equal(new Set(seoCollections.map(c=>c.slug)).size,13);assert.ok(seoCollections.every(c=>c.en.guide&&c.fr.guide));
 });
 test("room preview provides separate rear-camera/gallery choices and local-only processing",()=>{
  const source=fs.readFileSync(new URL("../src/components/RoomPreview.tsx",import.meta.url),"utf8");

@@ -1,15 +1,15 @@
-import { getT } from "@/lib/i18n/server";
+import { getT, getLocale } from "@/lib/i18n/server";
 import Link from "next/link";
 import type {Metadata} from "next";
 import ProductGrid from "@/components/ProductGrid";
 import CatalogSearch from "@/components/CatalogSearch";
 import { getLiveProducts } from "@/lib/catalog";
-import { categories, filterCatalog } from "@/lib/catalog-filters";
+import { categories, filterCatalog, catalogSort, maxSizeCm } from "@/lib/catalog-filters";
 
 export const dynamic = "force-dynamic";
 export async function generateMetadata({searchParams}:{searchParams:Promise<Record<string,string|string[]|undefined>>}):Promise<Metadata>{
   const p=await searchParams;
-  const filtered=Boolean(p.q||p.min||p.max), category=categories.find(c=>c.value===p.category), title=category?.value?category.label+" — Antique & vintage art":"Antique & Vintage Art Collection";
+  const filtered=Boolean(p.q||p.min||p.max||p.size||(p.sort&&p.sort!=="default")), category=categories.find(c=>c.value===p.category), title=category?.value?category.label+" — Antique & vintage art":"Antique & Vintage Art Collection";
   const params=new URLSearchParams();if(category?.value)params.set("category",category.value);if(typeof p.page==="string"&&/^[2-9]\d*$|^1\d+$/.test(p.page))params.set("page",p.page);
   return{title,description:"Browse original antique paintings, vintage drawings, prints and photography from Poykee.",alternates:{canonical:"/products"+(params.size?"?"+params:"")},robots:{index:!filtered,follow:true}};
 }
@@ -28,15 +28,18 @@ function price(value: string) {
 export default async function ProductsPage({ searchParams }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const t=await getT();
+  const t=await getT(),fr=(await getLocale())==="fr";
   const params = await searchParams;
   const q = scalar(params.q).trim().slice(0, 150);
   const active = categories.find(item => item.value === scalar(params.category).toLowerCase()) || categories[0];
   const min = price(scalar(params.min));
   const max = price(scalar(params.max));
+  const sizeRaw=scalar(params.size),unit=scalar(params.unit)==="in"?"in":scalar(params.unit)==="cm"?"cm":fr?"cm":"in";
+  const sizeLimit=maxSizeCm(sizeRaw,unit),sort=catalogSort(scalar(params.sort));
+  const displaySize=sizeLimit===null?"":String(Math.round(sizeLimit*(fr?1:1/2.54)*100)/100);
   const invalidRange = min !== null && max !== null && min > max;
   const all = await getLiveProducts().catch(() => null);
-  const products = all && !invalidRange ? filterCatalog(all, q, active.value, min, max) : [];
+  const products = all && !invalidRange ? filterCatalog(all, q, active.value, min, max,sizeLimit,sort) : [];
   const pageCount = Math.max(1, Math.ceil(products.length / PAGE_SIZE));
   const requested = Number.parseInt(scalar(params.page), 10);
   const page = Math.min(pageCount, Math.max(1, Number.isFinite(requested) ? requested : 1));
@@ -46,6 +49,8 @@ export default async function ProductsPage({ searchParams }: {
     if (q) search.set("q", q);
     if (min !== null) search.set("min", String(min));
     if (max !== null) search.set("max", String(max));
+    if(sizeLimit!==null){search.set("size",sizeRaw);search.set("unit",unit);}
+    if(sort!=="default")search.set("sort",sort);
     if (pageNumber > 1) search.set("page", String(pageNumber));
     const suffix = search.toString();
     return suffix ? `/products?${suffix}` : "/products";
@@ -58,8 +63,8 @@ export default async function ProductsPage({ searchParams }: {
         <h1 className="mt-3 text-3xl font-light sm:text-5xl">{t(active.label)}</h1>
         <div className="mt-8">
           <CatalogSearch key={href(active.value)} query={q} category={active.value}
-            min={min === null ? "" : String(min)} max={max === null ? "" : String(max)} filters />
-          {(q || min !== null || max !== null || active.value) && (
+            min={min === null ? "" : String(min)} max={max === null ? "" : String(max)} longest={displaySize} sort={sort} filters />
+          {(q || min !== null || max !== null || sizeLimit!==null || sort!=="default" || active.value) && (
             <Link className="mt-3 inline-block text-sm underline text-neutral-600" href="/products">{t("Clear all filters")}</Link>
           )}
         </div>
@@ -80,6 +85,7 @@ export default async function ProductsPage({ searchParams }: {
         ) : (
           <>
             <p className="mt-6 text-sm text-neutral-500">{products.length} {t("available works")}{q ? ` ${t("matching")} “${q}”` : ""}</p>
+            {sizeLimit!==null&&<p className="mt-2 text-xs text-neutral-600">{fr?"Seules les œuvres aux dimensions documentées et cohérentes sont affichées.":"Only works with consistent, documented measurements are shown."}</p>}
             <div className="mt-8">
               {products.length ? <ProductGrid products={products.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)} /> :
                 <p className="py-20 text-center text-neutral-500">{t("No works match your search. Try another keyword or remove a filter.")}</p>}
