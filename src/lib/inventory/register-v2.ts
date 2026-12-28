@@ -22,17 +22,20 @@ export const stockStatusLabels={
 export type StockStatus=keyof typeof stockStatusLabels;
 export function registerFilters(p:Record<string,string|string[]|undefined>){
  const s=(k:string)=>typeof p[k]==="string"?p[k] as string:"";
- return {...inventoryFilters(p),folder:s("folder").trim().slice(0,160),
+ const gallery=s("view")==="gallery";
+ const base=inventoryFilters(p);
+ return {...base,limit:gallery?Math.min(100,base.limit):base.limit,view:gallery?"gallery" as const:null,folder:s("folder").trim().slice(0,160),
   status:s("status")==="identified"?"needs_information":Object.hasOwn(registerStatusFilters,s("status"))?s("status"):null,
   marketplace:Object.hasOwn(marketplaces,s("marketplace"))?s("marketplace"):null,
   availability:Object.hasOwn(availabilityLabels,s("availability"))?s("availability"):null,
-  commercialization:Object.hasOwn(commercializationLabels,s("commercialization"))?s("commercialization") as Commercialization:null,
+  commercialization:gallery?"potential_unlisted":Object.hasOwn(commercializationLabels,s("commercialization"))?s("commercialization") as Commercialization:null,
   stockStatus:Object.hasOwn(stockStatusLabels,s("stock_status"))?s("stock_status") as StockStatus:null,
   ref:/^[A-Za-z0-9][A-Za-z0-9_. /:-]{0,119}$/.test(s("ref"))?s("ref"):null};
 }
 export function registerUrl(f:ReturnType<typeof registerFilters>,page:number,ref?:string|null){
  const u=new URL(inventoryUrl(f,page),"http://localhost");
  for(const k of ["folder","status","marketplace","availability","commercialization"] as const){if(f[k])u.searchParams.set(k,f[k]);}
+ if(f.view)u.searchParams.set("view",f.view);
  if(f.stockStatus)u.searchParams.set("stock_status",f.stockStatus);
  if(ref)u.searchParams.set("ref",ref);
  return u.pathname+u.search;
