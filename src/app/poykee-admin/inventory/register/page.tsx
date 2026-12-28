@@ -28,6 +28,7 @@ export default async function RegisterPage({searchParams}:{
     <div className="mx-auto max-w-7xl">
       <nav className="flex flex-wrap gap-x-5 text-sm" aria-label="Administration">
         <Link className="inline-flex min-h-11 items-center underline" href="/poykee-admin">← Administration</Link>
+        <Link className="inline-flex min-h-11 items-center underline" href="/poykee-admin/inventory/opportunites">Opportunités de vente</Link>
         <Link className="inline-flex min-h-11 items-center underline" href="/poykee-admin/inventory">Import du Mac et simulation</Link>
         <Link className="inline-flex min-h-11 items-center underline" href="/poykee-admin/listings">Gestion multicanal</Link>
       </nav>
