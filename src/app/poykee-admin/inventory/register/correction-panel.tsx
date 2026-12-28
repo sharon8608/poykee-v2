@@ -6,7 +6,7 @@ import type {PublicCorrection} from "@/lib/inventory/register-store";
 
 const control="min-h-11 w-full rounded border border-neutral-300 bg-white px-3 text-sm";
 const empty:CorrectionState={};
-export default function CorrectionPanel({rowRef,events}:{rowRef:string;events:PublicCorrection[]|null}){
+export default function CorrectionPanel({rowRef,events,allowPhysicalReference=false}:{rowRef:string;events:PublicCorrection[]|null;allowPhysicalReference?:boolean}){
  const [state,action,pending]=useActionState(correctInventory,empty);
  return <section className="my-5 rounded-xl border bg-white p-5" id="correction">
    <h2 className="text-lg font-medium">Correction privée · {rowRef}</h2>
@@ -20,7 +20,7 @@ export default function CorrectionPanel({rowRef,events}:{rowRef:string;events:Pu
    </form>}
    <form action={action} className="mt-4 grid gap-3 sm:grid-cols-3">
     <input type="hidden" name="mode" value="preview"/><input type="hidden" name="ref" value={rowRef}/>
-    <label className="text-sm">Champ<select name="field" className={control}>{Object.entries(correctionLabels).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
+    <label className="text-sm">Champ<select name="field" className={control}>{Object.entries(correctionLabels).filter(([k])=>k!=="physical_reference"||allowPhysicalReference).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
     <label className="text-sm">Nouvelle valeur<input name="value" required maxLength={300} className={control}/></label>
     <label className="text-sm">Source / motif<input name="source" required minLength={8} maxLength={300} className={control}/></label>
     <button disabled={pending} className="min-h-11 w-fit rounded border px-4 text-sm">Simuler</button>
