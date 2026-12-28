@@ -35,6 +35,7 @@ export default async function TradePage({ searchParams }: { searchParams: Promis
         <h1 className="mt-3 text-3xl font-light tracking-tight sm:text-5xl">{t("Art for your business")}</h1>
         <p className="mt-4 max-w-2xl text-base leading-7 text-neutral-700">{t("For antique dealers, vintage shops, galleries and interior designers. Select works you love or tell us what you need, and request a personalised quote.")}</p>
         <Link href="/find" className="mt-5 inline-flex min-h-11 items-center rounded bg-[#171717] px-5 py-3 text-sm font-medium text-white">{t("Explore the collection")}</Link>
+        <Link href="/assistant/selection" className="ml-0 mt-3 inline-flex min-h-11 items-center border border-neutral-400 px-4 text-sm font-medium sm:ml-3">{lang==="fr"?"Composer ma sélection par budget":"Build a selection by budget"}</Link>
         {portal && <Link href={actor?.role === "trade" ? "/trade/account" : "/trade/login"} className="ml-0 mt-3 inline-flex min-h-11 items-center px-4 text-sm font-medium underline sm:ml-3 sm:mt-5">{actor?.role === "trade" ? t("My trade account") : t("Trade account sign in")}</Link>}
       </div>
     </section>

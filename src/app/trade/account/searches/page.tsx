@@ -4,6 +4,10 @@ import {redirect} from "next/navigation";
 import {requireTrade, tradeWritesEnabled} from "@/lib/auth/server";
 import {artTypes} from "@/lib/concierge/search";
 import {listMySavedSearches,createSavedSearch,deleteMySavedSearch} from "@/lib/concierge/request-store";
+import {conversationInventory} from "@/lib/concierge/conversation-store";
+import {savedSearchMatches} from "@/lib/concierge/match-alerts";
+import SavedMatchAlert from "@/components/SavedMatchAlert";
+import {getLocale} from "@/lib/i18n/server";
 import {validateSavedSearch,savedSearchHref} from "@/lib/concierge/saved-search";
 export const dynamic="force-dynamic";
 export const metadata:Metadata={title:"Saved artwork searches",robots:{index:false,follow:false}};
@@ -24,14 +28,15 @@ export default async function SavedSearchPage({searchParams}:{searchParams:Promi
   await requireTrade();
   const params=await searchParams;
   const searches=await listMySavedSearches();
-  const enabled=tradeWritesEnabled();
+  const enabled=tradeWritesEnabled(),fr=(await getLocale())==="fr";
+  const inventory=searches?.length?await conversationInventory().catch(()=>null):null;
   const str=(x:unknown,max:number)=>typeof x==="string"?x.slice(0,max):"";
   const field="mt-2 block min-h-12 w-full rounded border border-neutral-300 bg-white px-3 py-2 text-base";
   return <main className="min-h-screen bg-[#fafafa] px-4 py-8 text-neutral-950 sm:px-6">
     <div className="mx-auto max-w-6xl">
       <Link href="/trade/account" className="inline-flex min-h-11 items-center text-sm underline">← My trade account</Link>
       <h1 className="mt-3 text-3xl font-light sm:text-4xl">Saved artwork searches</h1>
-      <p className="mt-3 max-w-2xl text-sm leading-6 text-neutral-600">Keep recurring sourcing preferences for your business and quickly check the current catalog. Notifications are not active; no messages will be sent.</p>
+      <p className="mt-3 max-w-2xl text-sm leading-6 text-neutral-600">{fr?"Enregistrez vos recherches et suivez les nouvelles correspondances lors de votre prochaine visite. Aucun e-mail automatique n’est envoyé.":"Save sourcing preferences and check for new matches on your next visit. No automatic emails are sent."}</p>
       {params.result&&<p role="status" className="mt-4 rounded border bg-white p-4 text-sm">{params.result==="saved"?"Search saved.":params.result==="removed"?"Search removed.":"Unable to save or remove the search. Check your criteria or try again."}</p>}
       <div className="mt-6 grid gap-5 lg:grid-cols-2">
         <section className="min-w-0 rounded-lg border border-neutral-200 bg-white p-5">
@@ -47,7 +52,7 @@ export default async function SavedSearchPage({searchParams}:{searchParams:Promi
         </section>
         <section className="min-w-0">
           <h2 className="text-xl font-medium">My preferences</h2>
-          {searches===null?<p role="status" className="mt-4 rounded border bg-white p-5">Saved searches are temporarily unavailable.</p>:!searches.length?<p className="mt-4 rounded border bg-white p-5 text-sm text-neutral-600">No saved searches yet.</p>:<div className="mt-4 space-y-3">{searches.map(search=><article key={search.id} className="min-w-0 rounded-lg border border-neutral-200 bg-white p-4"><h3 className="break-words font-medium">{search.label}</h3><p className="mt-2 break-words text-sm text-neutral-600">{[search.query,artTypes.find(type=>type.value===search.art_type)?.label,search.max_usd_cents!==null?"USD "+(search.max_usd_cents/100).toFixed(2)+" maximum":""].filter(Boolean).join(" · ")}</p><div className="mt-3 flex flex-wrap items-center gap-3"><Link href={savedSearchHref(search)} className="inline-flex min-h-11 items-center rounded border border-[#171717] px-4 text-sm">Check matches</Link><form action={removeSearch}><input type="hidden" name="id" value={search.id}/><button disabled={!enabled} className="min-h-11 px-2 text-sm underline disabled:opacity-50">Remove</button></form></div></article>)}</div>}
+          {searches===null?<p role="status" className="mt-4 rounded border bg-white p-5">Saved searches are temporarily unavailable.</p>:!searches.length?<p className="mt-4 rounded border bg-white p-5 text-sm text-neutral-600">No saved searches yet.</p>:<div className="mt-4 space-y-3">{searches.map(search=><article key={search.id} className="min-w-0 rounded-lg border border-neutral-200 bg-white p-4"><h3 className="break-words font-medium">{search.label}</h3><p className="mt-2 break-words text-sm text-neutral-600">{[search.query,artTypes.find(type=>type.value===search.art_type)?.label,search.max_usd_cents!==null?"USD "+(search.max_usd_cents/100).toFixed(2)+" maximum":""].filter(Boolean).join(" · ")}</p><div className="mt-3 flex flex-wrap items-center gap-3"><Link href={savedSearchHref(search)} className="inline-flex min-h-11 items-center rounded border border-[#171717] px-4 text-sm">{fr?"Voir les résultats":"Check matches"}</Link><form action={removeSearch}><input type="hidden" name="id" value={search.id}/><button disabled={!enabled} className="min-h-11 px-2 text-sm underline disabled:opacity-50">Remove</button></form></div><SavedMatchAlert searchId={search.id} ids={inventory?savedSearchMatches(inventory.products,search).map(w=>w.id):null} href={savedSearchHref(search)}/></article>)}</div>}
         </section>
       </div>
     </div>

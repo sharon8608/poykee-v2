@@ -124,7 +124,7 @@ export default async function ProductPage({ params }: PageProps) {
           )}
         </div>
         {images.length > 0 && <div className="min-w-0 space-y-6 lg:col-start-1 lg:row-start-2">
-          <RoomPreview src={images[0]} title={title} dimensions={size?formatSizeCm(size,lang):null}/>
+          <RoomPreview key={images[0]} src={images[0]} title={title} dimensions={size?formatSizeCm(size,lang):null} physicalSize={size}/>
           {images.length>1&&<>
           <h2 className="text-lg font-light">{t("Additional photographs")}</h2>
           {images.slice(1,10).map((image,index) => <ArtworkPhoto key={image+index} src={image} alt={title+" image "+(index+2)}/>)}

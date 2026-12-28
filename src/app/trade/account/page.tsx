@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import {getLocale} from "@/lib/i18n/server";
 import { requireTrade, tradeWritesEnabled } from "@/lib/auth/server";
 import { listMyRequests } from "@/lib/concierge/request-store";
 import { REQUEST_STATUSES } from "@/lib/concierge/request-model";
@@ -9,7 +10,7 @@ import TradeSignOut from "@/components/TradeSignOut";
 export const metadata: Metadata = { title: "My trade requests", robots: { index:false, follow:false } };
 export const dynamic = "force-dynamic";
 export default async function TradeAccount() {
-  const actor = await requireTrade();
+  const actor = await requireTrade(),fr=(await getLocale())==="fr";
   const requests = await listMyRequests();
   return <main className="min-h-screen bg-[#fafafa] text-neutral-950">
     <section className="border-b border-[#d6d6d6] bg-[#f3f3f3]">
@@ -25,6 +26,8 @@ export default async function TradeAccount() {
       <div className="flex flex-wrap gap-3">
         <TradeSelectionLink label="Create or review selection" className="inline-flex min-h-12 items-center rounded bg-[#171717] px-5 text-sm font-medium text-white" />
         {negotiationEnabled()&&<Link href="/negotiation" className="inline-flex min-h-12 items-center rounded border border-[#171717] px-5 text-sm font-medium">My negotiations</Link>}
+        <Link href="/trade/account/orders" className="inline-flex min-h-12 items-center rounded border border-[#171717] px-5 text-sm font-medium">{fr?"Mes commandes":"My orders"}</Link>
+        <Link href="/assistant/selection" className="inline-flex min-h-12 items-center rounded border border-[#171717] px-5 text-sm font-medium">{fr?"Composer une sélection":"Build a selection"}</Link>
         <Link href="/trade/account/searches" className="inline-flex min-h-12 items-center rounded border border-[#171717] px-5 text-sm font-medium">Saved searches</Link>
         <Link href="/find" className="inline-flex min-h-12 items-center rounded border border-[#171717] px-5 text-sm font-medium">Find artworks</Link>
       </div>

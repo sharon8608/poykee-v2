@@ -24,6 +24,7 @@ export default async function AssistantPage({searchParams}:{searchParams:Promise
     <Link className="inline-flex min-h-11 items-center text-sm underline" href="/find">← {fr?"Recherche par filtres":"Search with filters"}</Link>
     <h1 className="mt-3 text-4xl font-light tracking-tight sm:text-5xl">{fr?"Votre marchand d’art personnel":"Your personal art concierge"}</h1>
     <p className="mt-3 max-w-2xl text-sm leading-6 text-neutral-600">{fr?"Décrivez ce que vous recherchez. Affinez votre sélection, demandez les dimensions ou préparez une demande de devis.":"Describe what you are looking for. Refine your selection, ask for dimensions or request a quote."}</p>
+    <Link href="/assistant/selection" className="my-5 inline-flex min-h-11 items-center rounded border border-neutral-300 bg-white px-4 text-sm font-medium">{fr?"Composer une sélection selon mon budget total":"Build a selection within my total budget"} →</Link>
     <ArtConversation locale={locale} ready={query?inventory?.verified===true:verifiedStockEnabled()} ai={ai} initial={reply?{user:query,reply}:undefined}/>
   </div></main>;
 }
