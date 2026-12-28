@@ -21,7 +21,7 @@ export async function correctInventory(_:CorrectionState,f:FormData):Promise<Cor
   if(mode==="apply"){
    const i=readCorrection(take(f,"token"),actor.id);
    if(!i||!validRef(i.ref)||!validField(i.field))return fail("Simulation expirée ou invalide. Refais la simulation.");
-   const {error,data}=await db.rpc("poykee_inventory_correct",args(i,false));
+   const {error,data}=await db.rpc(correctionRpc(i.field),args(i,false));
    if(error||stateIsNot(data,"applied"))return fail("Correction refusée ou fiche modifiée depuis la simulation. Recharge la fiche.");
    revalidatePath(inventoryPath);
    return {done:true,notice:"Correction enregistrée dans le registre privé. Aucune annonce modifiée."};
@@ -44,7 +44,7 @@ export async function correctInventory(_:CorrectionState,f:FormData):Promise<Cor
   const expected=row[field]??null;
   if(expected===value)return fail("La fiche possède déjà cette valeur.");
   const i={actor:actor.id,ref,field,expected,value,source,reverts,until:Date.now()+10*60*1000};
-  const {error,data}=await db.rpc("poykee_inventory_correct",args(i,true));
+  const {error,data}=await db.rpc(correctionRpc(i.field),args(i,true));
   if(error||stateIsNot(data,"preview"))return fail("La simulation n’a pas été acceptée; aucune modification.");
   return {token:issueCorrection(i),field,old:expected,value,notice:"Simulation seulement. Vérifie et confirme pour enregistrer."};
  }catch{return fail("Registre indisponible. La correction n’a pas été confirmée.");}
@@ -56,6 +56,7 @@ function stateIsNot(x:unknown,state:string){
  return typeof x!=="object" || x===null || !("state" in x) || x.state!==state;
 }
 
+const correctionRpc=(field:string)=>field==="physical_reference"?"poykee_inventory_correct_v2":"poykee_inventory_correct";
 export async function autosaveInventoryField(f:FormData):Promise<InlineResult>{
  const actor=await requireAdmin(),h=await headers();
  if(previewLocked()||!sameAdminOrigin(h.get("origin"),h.get("host")))return {state:"error",error:"Origine non autorisée. Recharge la page."};
@@ -67,7 +68,7 @@ export async function autosaveInventoryField(f:FormData):Promise<InlineResult>{
  }
  try{
   const db=await getAdminSupabase();
-  const {error,data}=await db.rpc("poykee_inventory_correct",{
+  const {error,data}=await db.rpc(correctionRpc(field),{
    p_ref:ref,p_field:field,p_expected:expected,p_value:value,p_actor:actor.id,
    p_source:"Saisie directe dans le registre privé Poykee",p_preview:false,
   });

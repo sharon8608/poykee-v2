@@ -38,10 +38,17 @@ test("information to complete remains a private workflow filter, preserved in li
 });
 
 
-test("autosave without schema changes only accepts dimensions, technique and period",()=>{
- for(const f of ["dimensions","technique","period"])assert.equal(validInlineField(f),true);
- for(const f of ["artist","ref","physical_reference","price","physical_availability_snapshot"])assert.equal(validInlineField(f),false);
+test("commercial filters survive pagination and reject unsupported state",()=>{
+ const f=registerFilters({stock:"IL",commercialization:"physical_pending",missing:"physical_reference"});
+ assert.equal(f.commercialization,"physical_pending");
+ assert.equal(f.missing,"physical_reference");
+ assert.match(registerUrl(f,2),/commercialization=physical_pending/);
+ assert.equal(registerFilters({commercialization:"constructor"}).commercialization,null);
+});
+test("inline correction allowlist excludes immutable identity, prices and presence",()=>{
+ for(const k of ["dimensions","technique","period","physical_reference"])assert.ok(validInlineField(k));
+ for(const k of ["ref","price","available","product_id","physical_availability_snapshot","artist"])assert.equal(validInlineField(k),false);
+ assert.ok(validInlineValue("23 × 28 cm"));
  assert.equal(validInlineValue(""),false);
- assert.equal(validInlineValue("24 × 33 cm"),true);
  assert.equal(validInlineValue("a\u0000b"),false);
 });

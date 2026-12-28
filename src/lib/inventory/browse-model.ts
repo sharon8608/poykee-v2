@@ -1,5 +1,5 @@
 export const inventoryPath = "/poykee-admin/inventory/register";
-export const missingLabels = {artist:"Artiste", period:"Époque", technique:"Technique", dimensions:"Dimensions", emplacement:"Emplacement", support:"Support"} as const;
+export const missingLabels = {artist:"Artiste", period:"Époque", technique:"Technique", dimensions:"Dimensions", emplacement:"Emplacement", support:"Support", physical_reference:"Référence physique"} as const;
 const sizes = [25, 50, 100, 200];
 type Params = Record<string, string | string[] | undefined>;
 
