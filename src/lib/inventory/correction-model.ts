@@ -12,3 +12,9 @@ export function sameAdminOrigin(origin:string|null, host:string|null){
     (u.protocol==="https:"||u.protocol==="http:"&&["localhost","127.0.0.1","[::1]"].includes(u.hostname));
  }catch{return false}
 }
+
+export const inlineFields = ["dimensions","technique","period"] as const;
+export type InlineField = typeof inlineFields[number];
+export const validInlineField=(v:string):v is InlineField=>inlineFields.some(f=>f===v);
+export const validInlineValue=(v:string)=>v.length>=1&&v.length<=300&&!/[\u0000-\u001f\u007f]/.test(v);
+export type InlineResult={state:"saved"|"unchanged";value:string} | {state:"error";error:string};
