@@ -1,11 +1,11 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {confirmSelection,groupSaleRows,salesFilters,saleHref,validSalePhoto,validatedSaleData} from "../src/lib/inventory/sale-model.ts";
+import {canConfirmSaleRow,confirmSelection,groupSaleRows,salesFilters,saleHref,validSalePhoto,validatedSaleData,setDisplayedSelections} from "../src/lib/inventory/sale-model.ts";
 test("filters preserve physical stock and separate opportunity states",()=>{
  const f=salesFilters({stock:"FR",folder:"Rouleaux / Done",state:"uncertain",limit:"100",page:"2"});
  assert.deepEqual(f,{country:"FR",folder:"Rouleaux / Done",state:"uncertain",size:100,page:2});
  assert.match(saleHref(f,3),/stock=FR&folder=Rouleaux\+%2F\+Done&state=uncertain&limit=100&page=3$/);
- assert.equal(salesFilters({stock:"US",state:"constructor",limit:"500",page:"0"}).state,"all");
+ assert.equal(salesFilters({stock:"US",state:"constructor",limit:"500",page:"0"}).state,"opportunity");
 });
 test("one exact folder, distinct references and at most 100 per confirmation",()=>{
  assert.deepEqual(confirmSelection("France/Rouleaux",["FR-ABC","FR-DEF"]),{folder:"France/Rouleaux",refs:["FR-ABC","FR-DEF"]});
@@ -23,4 +23,29 @@ test("null draft description stays null and statuses validate",()=>{
  const checked=validatedSaleData({total:1,rows:[sample],counts:{us_candidates:1,listed_any:-1}});
  assert.equal(checked.rows[0].draft.description,null);assert.deepEqual(checked.counts,{us_candidates:1});
  assert.equal(validatedSaleData({total:1,rows:[{...sample,ebay_us:"unknown"}]}),null);
+});
+
+test("defaults to US candidates while retaining explicit all and sold views",()=>{
+  assert.equal(salesFilters({}).state,"opportunity");
+  assert.equal(saleHref(salesFilters({state:"all"}),1),"/poykee-admin/inventory/opportunites?state=all");
+  assert.equal(saleHref(salesFilters({state:"sold"}),1),"/poykee-admin/inventory/opportunites?state=sold");
+});
+test("sold groups cannot be selected and pending drafts carry verified fields",()=>{
+ const r={ref:"FR-2",stock:"FR",folder:"Dossier 8",titre:"Portrait",state:"uncertain",availability:"unconfirmed",ebay_us:"not_found",poykee:"historical",etsy:"not_found",sold:false,technique:"Encre",dimensions:"30 × 20 cm",period:"XIXe",prices:[{price:"99",currency:"USD",market:"US",channel:"ebay",source:"Seller Hub",date:"2026-12-25"}],draft_state:"pending_confirmation",draft:{market:"US",title:"Portrait",description:null,reference_price:"99",currency:"USD"}};
+ const result=validatedSaleData({total:1,rows:[r],counts:{sold:6}});
+ assert.equal(result.rows[0].prices[0].source,"Seller Hub");assert.equal(result.counts.sold,6);
+ assert.equal(canConfirmSaleRow(r),true);assert.equal(canConfirmSaleRow({...r,sold:true,state:"sold"}),false);
+ assert.equal(canConfirmSaleRow({...r,availability:"confirmed"}),false);
+ assert.equal(validatedSaleData({total:1,rows:[{...r,prices:[{price:{}}]}]}),null);
+});
+
+test("check-all changes only eligible refs of the supplied folder, never the physical attestation",()=>{
+ const first=[{checked:false},{checked:false}], other=[{checked:false}], attestation={checked:false};
+ const form={querySelectorAll(selector){
+  assert.equal(selector,'input[type="checkbox"][name="refs"]:not(:disabled)');
+  return first;
+ }};
+ setDisplayedSelections(form,true);assert.deepEqual(first.map(x=>x.checked),[true,true]);
+ assert.equal(other[0].checked,false);assert.equal(attestation.checked,false);
+ setDisplayedSelections(form,false);assert.deepEqual(first.map(x=>x.checked),[false,false]);
 });
