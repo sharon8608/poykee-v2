@@ -33,3 +33,10 @@ test("catalogue assistant searches without claiming verified stock or enabling o
   assert.equal(offer.offerAvailable,false);assert.equal(offer.contact,true);
   const detail=converse({...args,messages:["dimensions"],focusId:p.id});assert.match(detail.text,/Physical availability must be confirmed/);
 });
+
+import {legacySlugCandidates} from "../src/lib/legacy-url.ts";
+test("only exact and accent-normalized legacy slugs are eligible for a redirect",()=>{
+  assert.deepEqual(legacySlugCandidates("painting-moored-boats-by-eugène-penot-1854"),["painting-moored-boats-by-eugène-penot-1854","painting-moored-boats-by-eugene-penot-1854"]);
+  assert.deepEqual(legacySlugCandidates("antique-painting"),["antique-painting"]);
+  for(const slug of ["../private","a/b","https://evil.example","a?x=y",""])assert.deepEqual(legacySlugCandidates(slug),[]);
+});

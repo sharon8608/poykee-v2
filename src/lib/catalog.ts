@@ -130,3 +130,21 @@ export const getLiveProductBySlug = cache(async (slug: string) => {
   const rows = (byTitle.data || []) as Row[];
   return rows.length === 1 && !rows[0].sku && rows[0].published === true ? toProduct(rows[0]) : null;
 });
+
+// Legacy Wix URL recovery. Duplicate source titles can represent entirely
+// different originals (e.g. two paintings titled "Moored Boats"). Refuse
+// ambiguous links rather than diverting traffic to a different work.
+export const getLegacyWixTarget = cache(async (slug:string):Promise<string|null> => {
+  const {legacySlugCandidates}=await import("./legacy-url");
+  const candidates=legacySlugCandidates(slug);
+  if(!candidates.length)return null;
+  const supabase=database();
+  const result=await supabase.from("products").select("id,slug,title,published").in("slug",candidates).limit(3);
+  if(result.error)throw new Error("Catalog unavailable");
+  if(!result.data||result.data.length!==1||result.data[0].published!==true)return null;
+  const row=result.data[0];
+  const sameTitle=await supabase.from("products").select("id").eq("title",row.title).limit(2);
+  if(sameTitle.error)throw new Error("Catalog unavailable");
+  if(sameTitle.data?.length!==1||sameTitle.data[0].id!==row.id)return null;
+  return row.slug;
+});
