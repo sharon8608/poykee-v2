@@ -1,0 +1,46 @@
+import {checkedInventoryPage,inventoryFilters,inventoryUrl,type InventoryPage,type InventoryEntry,type InventoryOffer} from "./browse-model.ts";
+export const statuses = {identified:"Identifiée, à compléter",ready:"Prête sur dossier",unidentified:"Non identifiée"} as const;
+export const availabilityLabels:Record<string,string> = {confirmed:"Vérifiée",unconfirmed:"Non vérifiée"};
+export const marketplaces:Record<string,string> = {ebay:"eBay (tous comptes)",etsy:"Etsy Poykee",poykee:"Poykee"};
+export function registerFilters(p:Record<string,string|string[]|undefined>){
+ const s=(k:string)=>typeof p[k]==="string"?p[k] as string:"";
+ return {...inventoryFilters(p),folder:s("folder").trim().slice(0,160),
+  status:Object.hasOwn(statuses,s("status"))?s("status"):null,
+  marketplace:Object.hasOwn(marketplaces,s("marketplace"))?s("marketplace"):null,
+  availability:Object.hasOwn(availabilityLabels,s("availability"))?s("availability"):null,
+  ref:/^[A-Za-z0-9][A-Za-z0-9_. /:-]{0,119}$/.test(s("ref"))?s("ref"):null};
+}
+export function registerUrl(f:ReturnType<typeof registerFilters>,page:number,ref?:string|null){
+ const u=new URL(inventoryUrl(f,page),"http://localhost");
+ for(const k of ["folder","status","marketplace","availability"] as const){if(f[k])u.searchParams.set(k,f[k]);}
+ if(ref)u.searchParams.set("ref",ref);
+ return u.pathname+u.search;
+}
+type Price={price:number|string|null;currency:string|null;date:string|null;source:string|null;scope:string|null};
+export type RegisterEntry=Omit<InventoryEntry,"offers">&{
+ folder?:string|null;readiness?:"identified"|"ready"|"unidentified"|null;availability?:string|null;support?:string|null;signature?:string|null;condition?:string|null;can_correct?:boolean;
+ offers:(InventoryOffer&{prices?:Price[]})[];photos?:{url:string;source:string|null}[];
+};
+export function checkedRegister(input:unknown){
+ const v=checkedInventoryPage(input);
+ if(!v)return null;
+ const p=v as Omit<InventoryPage,"rows">&{rows:RegisterEntry[]};
+ const str=(x:unknown)=>x==null||typeof x==="string";
+ return p.rows.every(r=>[r.folder,r.readiness,r.availability,r.support,r.signature,r.condition].every(str)&&(r.can_correct==null||typeof r.can_correct==="boolean")&&
+  (r.photos==null||Array.isArray(r.photos)&&r.photos.every(e=>e&&typeof e.url==="string"&&str(e.source)))&&
+  r.offers.every(o=>o.prices==null||Array.isArray(o.prices)&&o.prices.every(x=>x&&
+   (str(x.price)||typeof x.price==="number"&&Number.isFinite(x.price))&&[x.currency,x.date,x.source,x.scope].every(str))))?p:null;
+}
+export function photoUrl(value:string,supabaseHost?:string){
+ if(value.length<=20000&&/^data:image\/jpeg;base64,\/9j\/[a-zA-Z0-9+/]+={0,2}$/.test(value))return value;
+ try {
+  const u=new URL(value);
+  if(u.protocol!=="https:"||u.username||u.password||u.port||u.search||u.hash||value.length>1500)return null;
+  const p=u.pathname;
+  if(u.hostname==="i.ebayimg.com"&&/^\/images\/g\/[a-z0-9_~-]+\/s-l(?:140|225|300|500)\.(?:webp|png|jpg)$/i.test(p))return u.href;
+  if(u.hostname==="i.etsystatic.com"&&/^\/[a-z0-9_~-]+\/r\/il\/[a-z0-9]+\/\d+\/il_[a-z0-9_.~-]+\.(?:webp|jpg|jpeg|png)$/i.test(p))return u.href;
+  if(u.hostname==="static.wixstatic.com"&&/^\/media\/[a-z0-9_~.-]+(?:\/v1\/[a-z0-9_,./~-]+)?$/i.test(p))return u.href;
+  if(supabaseHost&&u.hostname===supabaseHost&&/^\/storage\/v1\/object\/public\/product-images\/[a-z0-9_.,/~-]+\.(?:webp|jpg|jpeg|png)$/i.test(p)&&!p.includes(".."))return u.href;
+ }catch{}
+ return null;
+}
