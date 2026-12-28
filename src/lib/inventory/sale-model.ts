@@ -1,23 +1,27 @@
 export const salePath="/poykee-admin/inventory/opportunites";
-export const flowLabels={all:"Toutes les œuvres",opportunity:"Candidats eBay USA",uncertain:"À vérifier",commercialized:"Déjà commercialisées",sold:"Vendues (documentées)"} as const;
+export const flowLabels={all:"Toutes les œuvres",opportunity:"Candidats",uncertain:"À vérifier",commercialized:"Déjà commercialisées",sold:"Vendues (documentées)"} as const;
+export const saleChannels={ebay_us:"eBay USA",poykee:"Poykee",etsy:"Etsy"} as const;
+export type SaleChannel=keyof typeof saleChannels;
+export const candidateLabel=(channel:SaleChannel)=>"Candidats "+saleChannels[channel];
 export const channelLabels={listed:"Annonce active relevée",historical:"Annonce historique retrouvée",not_found:"Non retrouvée dans les sources"} as const;
 const channel=(v:unknown):v is keyof typeof channelLabels=>typeof v==="string"&&Object.hasOwn(channelLabels,v);
 type Params=Record<string,string|string[]|undefined>;
 type Flow=keyof typeof flowLabels;
 type PriceEvidence={price:string|number|null;currency?:string|null;source?:string|null;date?:string|null;market?:string|null;channel?:string|null};
-type Draft={title:string;description?:string|null;description_source?:string|null;reference_price:string|number|null;currency?:string|null;price_source?:string|null;market:"US";photo?:string|null};
+type Draft={title:string;description?:string|null;description_source?:string|null;reference_price:string|number|null;currency?:string|null;price_source?:string|null;market:string;photo?:string|null};
 export type SaleRow={ref:string;stock:"IL"|"FR";folder:string;titre:string|null;availability:"confirmed"|"unconfirmed";confirmed_at?:string|null;photo?:string|null;dimensions?:string|null;technique?:string|null;period?:string|null;sold?:boolean;prices?:PriceEvidence[];state:Exclude<Flow,"all">;ebay_us:keyof typeof channelLabels;poykee:keyof typeof channelLabels;etsy:keyof typeof channelLabels;draft_state:"pending_confirmation"|"prepared"|"blocked";blocked_reason?:string|null;draft?:Draft|null};
 
 export function salesFilters(p:Params){
  const one=(k:string)=>typeof p[k]==="string"?p[k] as string:"";
- const stock=one("stock"),state=one("state"),limit=Number(one("limit")),page=one("page");
- return {country:stock==="IL"||stock==="FR"?stock:null,folder:one("folder").trim().slice(0,300),
+ const stock=one("stock"),state=one("state"),limit=Number(one("limit")),page=one("page"),target=one("channel");
+ return {channel:Object.hasOwn(saleChannels,target)?target as SaleChannel:"ebay_us" as const,country:stock==="IL"||stock==="FR"?stock:null,folder:one("folder").trim().slice(0,300),
   state:Object.hasOwn(flowLabels,state)?state as Flow:"opportunity" as const,
   size:[25,50,100].includes(limit)?limit:50,
   page:/^[1-9]\d{0,4}$/.test(page)?Math.min(Number(page),3000):1};
 }
 export function saleHref(f:ReturnType<typeof salesFilters>,page:number){
  const p=new URLSearchParams();
+ if(f.channel!=="ebay_us")p.set("channel",f.channel);
  if(f.country)p.set("stock",f.country);
  if(f.folder)p.set("folder",f.folder);
  if(f.state!=="opportunity")p.set("state",f.state);
@@ -26,7 +30,7 @@ export function saleHref(f:ReturnType<typeof salesFilters>,page:number){
  return salePath+(p.size?"?"+p:"");
 }
 export const validSalePhoto=(url?:string|null)=>typeof url==="string"&&url.length<=20000&&/^data:image\/jpeg;base64,\/9j\/[a-zA-Z0-9+/]+={0,2}$/.test(url)?url:null;
-const countKeys=["total","listed_any","poykee_not_found","ebay_us_not_found","etsy_not_found","all_not_found","unconfirmed","prepared","us_candidates","sold"] as const;
+const countKeys=["total","listed_any","poykee_not_found","ebay_us_not_found","etsy_not_found","all_not_found","unconfirmed","prepared","us_candidates","channel_candidates","sold"] as const;
 export type SaleCounts=Partial<Record<typeof countKeys[number],number>>;
 export function validatedSaleData(input:unknown):{total:number;rows:SaleRow[];counts?:SaleCounts}|null{
  if(!input||typeof input!=="object")return null;
@@ -42,7 +46,7 @@ export function validatedSaleData(input:unknown):{total:number;rows:SaleRow[];co
   ["opportunity","uncertain","commercialized","sold"].includes(r.state)&&[r.ebay_us,r.poykee,r.etsy].every(channel)&&
   (r.draft_state==="pending_confirmation"||r.draft_state==="prepared"||r.draft_state==="blocked")&&
   (r.prices==null||Array.isArray(r.prices)&&r.prices.every(p=>p&&val(p.price)&&[p.currency,p.source,p.date,p.market,p.channel].every(text)))&&
-  (r.draft==null||typeof r.draft.title==="string"&&r.draft.market==="US"&&val(r.draft.reference_price)&&[r.draft.description,r.draft.description_source,r.draft.price_source,r.draft.currency,r.draft.photo].every(text)))?{total:d.total,rows:d.rows,counts}:null;
+  (r.draft==null||typeof r.draft.title==="string"&&typeof r.draft.market==="string"&&r.draft.market.trim().length>0&&r.draft.market.length<=80&&val(r.draft.reference_price)&&[r.draft.description,r.draft.description_source,r.draft.price_source,r.draft.currency,r.draft.photo].every(text)))?{total:d.total,rows:d.rows,counts}:null;
 }
 export function groupSaleRows(rows:SaleRow[]){
  const groups=new Map<string,{stock:SaleRow["stock"];folder:string;rows:SaleRow[]}>();
