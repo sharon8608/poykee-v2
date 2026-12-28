@@ -2,6 +2,7 @@ import "server-only";
 import { createClient } from "@supabase/supabase-js";
 import { cache } from "react";
 import { getProducts, type Product } from "./products";
+import { catalogQuality } from "./catalog-quality";
 
 // Supabase is the source of truth for publication, stock, price and product IDs.
 // The old CSV is used only to recover a matched work's extra photos and metadata.
@@ -69,7 +70,7 @@ function toProduct(row: Row): Product {
   const legacy = legacyFor(row);
   const photos = [imageUrl(row.image_url), ...(legacy?.imageUrls || []).map(imageUrl)]
     .filter((url): url is string => !!url);
-  return {
+  return catalogQuality({
     id: row.id,
     slug: row.slug,
     name: row.title,
@@ -82,7 +83,7 @@ function toProduct(row: Row): Product {
     sku: row.sku || "",
     visible: row.published === true,
     inventory: Number(row.inventory) || 0
-  };
+  });
 }
 
 // Query every page before filtering or paginating results, not just the first

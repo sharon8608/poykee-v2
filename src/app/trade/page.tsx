@@ -13,13 +13,14 @@ export const metadata: Metadata = { title: "Trade & artwork selection", descript
 export const dynamic = "force-dynamic";
 const dollars = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 
-export default async function TradePage({ searchParams }: { searchParams: Promise<{ item?: string | string[]; request?: string | string[] }> }) {
+export default async function TradePage({ searchParams }: { searchParams: Promise<{ item?: string | string[]; request?: string | string[]; payment?: string | string[] }> }) {
   const t=await getT();
   const params = await searchParams;
   const portal = tradePortalEnabled();
   const actor = portal ? await getActor() : null;
   const canSave = actor?.role === "trade" && tradeWritesEnabled();
   const ids = selectionIds(typeof params.item === "string" ? [params.item] : (params.item ?? []));
+  const bankRequested=params.payment==="bank";
   const request = typeof params.request === "string" ? params.request.slice(0, 500) : "";
   const catalog = ids.length ? await getConciergeProducts().catch(() => null) : [];
   const works = catalog ? selectedCatalogWorks(catalog, ids) : [];
@@ -67,7 +68,7 @@ export default async function TradePage({ searchParams }: { searchParams: Promis
       </div>
       <div className="min-w-0">
         <h2 className="text-2xl font-light">{t("Request a trade quote")}</h2>
-        <div className="mt-4"><TradeRequestForm key={ids.join(",")+request} works={publicWorks} request={request} blocked={catalog === null} canSave={canSave} /></div>
+        <div className="mt-4"><TradeRequestForm key={ids.join(",")+request+bankRequested} bankRequested={bankRequested} works={publicWorks} request={request} blocked={catalog === null} canSave={canSave} /></div>
       </div>
     </section>
   </main>;

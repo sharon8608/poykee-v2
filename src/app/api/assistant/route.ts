@@ -18,7 +18,7 @@ export async function POST(request:Request){
   const focus=typeof data.focusId==="string"&&/^[A-Za-z0-9_-]{1,100}$/.test(data.focusId)?data.focusId:null;
   const lang=await getLocale(),t=await getT();
   const inventory=await conversationInventory().catch(()=>null);
-  const result=converse({messages,focusId:focus,products:inventory?.products??null,facts:inventory?.facts??[],lang,negotiationEnabled:negotiationWritesEnabled()});
+  const result=converse({messages,focusId:focus,products:inventory?.products??null,facts:inventory?.facts??[],lang,verified:inventory?.verified===true,negotiationEnabled:negotiationWritesEnabled()});
   if(result.kind==="clarify")result.text=t(result.text);
   if(data.ai===true&&inventory&&["clarify","search"].includes(result.kind)&&!result.count){
     const actor=await getActor(),suggestion=await aiRephrase(actor,messages.at(-1)!,lang);

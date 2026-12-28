@@ -67,3 +67,14 @@ main input:not([type=hidden]):not([type=checkbox]), main select, main textarea {
   .poykee-hero .poykee-hero-title { max-width:18ch; font-size:clamp(2.65rem,9vw,4.1rem); text-wrap:balance; }
   .poykee-hero-copy { gap:1.15rem; }
 }
+
+/* Concierge-led gallery homepage. No artwork is used as banner decoration. */
+.gallery-hero{background:linear-gradient(115deg,#f5f1ea 0%,#faf8f4 63%,#efe8df 100%);border-block:1px solid #e3dcd3}
+.gallery-display{font:400 clamp(3rem,6.1vw,6.1rem)/.98 Georgia,"Times New Roman",serif;letter-spacing:-.049em;text-wrap:balance}
+.gallery-eyebrow{font-size:.72rem;letter-spacing:.18em;text-transform:uppercase;color:#71383e;font-weight:600}
+.gallery-concierge{background:#fff;border:1px solid #e1d9d1;border-radius:5px;padding:clamp(1.25rem,3.6vw,2.55rem);box-shadow:0 16px 50px #492e210c;position:relative}
+.gallery-concierge:before{content:"";position:absolute;inset:0 0 auto;height:3px;background:#78383f;border-radius:5px 5px 0 0}
+.gallery-concierge-mark{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:#78383f;color:white;font-size:24px}
+.gallery-action{background:#78383f;color:#fff;border-radius:3px}
+.gallery-action:hover{background:#602d33}
+.gallery-services{background:#faf8f4;border-top:1px solid #e3dcd3}

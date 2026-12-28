@@ -1,12 +1,14 @@
 "use client";
-import { useT } from "@/components/LocaleProvider";
+import { useT, useLocale } from "@/components/LocaleProvider";
 
 import { useState, useRef, type FormEvent } from "react";
 import { tradeEmail, type QuoteArtwork, type TradeRequest } from "@/lib/concierge/trade";
 
 const field = "mt-1 block min-h-12 min-w-0 w-full rounded border border-neutral-300 bg-white px-3 py-2 text-base focus:border-[#171717] focus:outline-none focus:ring-2 focus:ring-[#d6d6d6]";
-export default function TradeRequestForm({ works, request, blocked, canSave = false }: { works: QuoteArtwork[]; request: string; blocked: boolean; canSave?: boolean }) {
-  const t=useT();
+export default function TradeRequestForm({ works, request, blocked, canSave = false, bankRequested = false }: { works: QuoteArtwork[]; request: string; blocked: boolean; canSave?: boolean; bankRequested?:boolean }) {
+  const t=useT(),fr=useLocale()==="fr";
+  const [bank,setBank]=useState(bankRequested);
+  const bankNote="Professional payment preference: bank transfer (subject to Poykee approval and a confirmed invoice).";
   const [form, setForm] = useState<TradeRequest>({ business: "", country: "", website: "", quantity: works.length ? String(works.length) : "", budget: "", currency: "USD", interests: request, notes: "" });
   const [draft, setDraft] = useState<ReturnType<typeof tradeEmail> | null>(null);
   const [copied, setCopied] = useState(false);
@@ -22,7 +24,7 @@ export default function TradeRequestForm({ works, request, blocked, canSave = fa
       if (!requestKey.current) requestKey.current = crypto.randomUUID();
       const response = await fetch("/api/trade/requests", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ requestKey: requestKey.current, itemIds: works.map(work=>work.id), form }),
+        body: JSON.stringify({ requestKey: requestKey.current, itemIds: works.map(work=>work.id), form:{...form,notes:[bank?bankNote:"",form.notes].filter(Boolean).join(" ").slice(0,500)} }),
       });
       const result = await response.json();
       if (!response.ok) {
@@ -41,7 +43,7 @@ export default function TradeRequestForm({ works, request, blocked, canSave = fa
   function prepare(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (blocked) return;
-    setDraft(tradeEmail(form, works));
+    setDraft(tradeEmail({...form,notes:[bank?bankNote:"",form.notes].filter(Boolean).join(" ").slice(0,500)}, works));
     setCopied(false); setCopyError(false);
   }
   async function copy() {
@@ -80,6 +82,7 @@ export default function TradeRequestForm({ works, request, blocked, canSave = fa
       <label className="min-w-0 text-sm font-medium">{t("Additional notes or proposed lot price (optional)")}
         <textarea className={field} rows={3} maxLength={500} value={form.notes} onChange={event => update("notes",event.target.value)} />
       </label>
+      <label className="flex items-start gap-3 border border-neutral-200 bg-neutral-50 p-4 text-sm"><input className="mt-1" type="checkbox" checked={bank} disabled={saving} onChange={e=>{setBank(e.target.checked);setDraft(null);setSaved(false);setSaveMessage("");requestKey.current="";}}/><span><strong>{fr?"Demander un virement bancaire professionnel":"Request professional bank transfer"}</strong><span className="mt-1 block text-xs leading-5 text-neutral-600">{fr?"Sous réserve de validation de votre entreprise, du stock et du montant final. Les coordonnées bancaires ne sont pas affichées ici.":"Subject to business, stock and final amount confirmation. Bank details are not displayed here."}</span></span></label>
       <button type="submit" disabled={blocked} className="min-h-12 w-full rounded bg-[#171717] px-5 py-3 font-medium text-white hover:bg-[#000000] disabled:opacity-50">{t("Prepare enquiry")}</button>
       <p className="text-sm leading-6 text-neutral-600">{t("Nothing is sent automatically. Poykee will confirm availability and trade terms personally.")}</p>
     </form>

@@ -1,11 +1,18 @@
 import { getT } from "@/lib/i18n/server";
 import Link from "next/link";
+import type {Metadata} from "next";
 import ProductGrid from "@/components/ProductGrid";
 import CatalogSearch from "@/components/CatalogSearch";
 import { getLiveProducts } from "@/lib/catalog";
 import { categories, filterCatalog } from "@/lib/catalog-filters";
 
 export const dynamic = "force-dynamic";
+export async function generateMetadata({searchParams}:{searchParams:Promise<Record<string,string|string[]|undefined>>}):Promise<Metadata>{
+  const p=await searchParams;
+  const filtered=Boolean(p.q||p.min||p.max), category=categories.find(c=>c.value===p.category), title=category?.value?category.label+" — Antique & vintage art":"Antique & Vintage Art Collection";
+  const params=new URLSearchParams();if(category?.value)params.set("category",category.value);if(typeof p.page==="string"&&/^[2-9]\d*$|^1\d+$/.test(p.page))params.set("page",p.page);
+  return{title,description:"Browse original antique paintings, vintage drawings, prints and photography from Poykee.",alternates:{canonical:"/products"+(params.size?"?"+params:"")},robots:{index:!filtered,follow:true}};
+}
 const PAGE_SIZE = 48;
 
 function scalar(value?: string | string[]) {

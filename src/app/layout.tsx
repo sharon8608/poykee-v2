@@ -17,6 +17,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://poykee.com"),
   title: {
     default: "Poykee | Antique & Vintage Art",
     template: "%s | Poykee",

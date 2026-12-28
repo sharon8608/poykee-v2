@@ -5,9 +5,9 @@ import Link from "next/link";
 import {MAX_MESSAGE,MAX_TURNS,type Turn,type Lang} from "@/lib/concierge/conversation";
 import {SelectArtwork,TradeSelectionLink} from "@/components/TradeSelection";
 type Entry={user:string;reply:Turn|null};
-export default function ArtConversation({locale,ready,ai}:{locale:Lang;ready:boolean;ai:boolean}){
+export default function ArtConversation({locale,ready,ai,initial}:{locale:Lang;ready:boolean;ai:boolean;initial?:Entry}){
   const fr=locale==="fr",t=(en:string,frText:string)=>fr?frText:en;
-  const [entries,setEntries]=useState<Entry[]>([]),[input,setInput]=useState(""),[focus,setFocus]=useState<string|null>(null),[chosenTitle,setChosenTitle]=useState(""),[error,setError]=useState(""),[busy,setBusy]=useState(false),[aiConsent,setAiConsent]=useState(false);
+  const [entries,setEntries]=useState<Entry[]>(()=>initial?[initial]:[]),[input,setInput]=useState(""),[focus,setFocus]=useState<string|null>(null),[chosenTitle,setChosenTitle]=useState(""),[error,setError]=useState(""),[busy,setBusy]=useState(false),[aiConsent,setAiConsent]=useState(false);
   const section=useRef<HTMLDivElement>(null);
   const full=entries.length>=MAX_TURNS;
   function reset(){setEntries([]);setFocus(null);setChosenTitle("");setInput("");setError("");}
@@ -27,7 +27,7 @@ export default function ArtConversation({locale,ready,ai}:{locale:Lang;ready:boo
   const fmt=new Intl.NumberFormat(fr?"fr-FR":"en-US",{style:"currency",currency:"USD"});
   return <section className="mt-6 rounded-xl border border-neutral-200 bg-white shadow-sm overflow-hidden">
     <div className="flex flex-wrap items-center justify-between gap-3 border-b border-neutral-200 px-4 py-3 sm:px-6"><div className="flex items-center gap-3"><span className="h-2.5 w-2.5 rounded-full bg-[#783b46]"/><span className="font-medium">Poykee</span></div><button type="button" disabled={busy} className="min-h-11 text-sm underline" onClick={reset}>{t("New conversation","Nouvelle conversation")}</button></div>
-    {!ready&&<p className="border-b border-neutral-200 bg-neutral-50 px-4 py-3 text-sm text-neutral-700 sm:px-6">{t("Verified inventory is being prepared. The concierge will not offer unconfirmed works.","Le registre vérifié est en préparation. L’assistant ne proposera pas d’œuvres non confirmées.")}</p>}
+    {!ready&&<p className="border-b border-neutral-200 bg-neutral-50 px-4 py-3 text-sm text-neutral-700 sm:px-6">{t("Explore the published catalogue. Poykee will confirm physical availability and any special price before purchase.","Explorez le catalogue publié. Poykee confirme la disponibilité physique et tout tarif spécial avant l’achat.")}</p>}
     <div className="space-y-5 px-4 py-5 sm:px-6">
       <div className="max-w-xl rounded-xl rounded-tl-none bg-[#f4f1f0] p-4 text-sm leading-6">{t("Hello! What sort of artwork are you looking for? Tell me a subject, technique, artist or maximum budget.","Bonjour ! Quel type d’œuvre recherchez-vous ? Indiquez-moi un sujet, une technique, un artiste ou votre budget maximum.")}</div>
       {entries.length===0&&<div className="flex flex-wrap gap-2">{suggestions.map(s=><button key={s} disabled={busy} onClick={()=>send(s)} className="min-h-11 rounded-full border border-neutral-300 px-4 text-sm hover:border-[#783b46]">{s}</button>)}</div>}
@@ -37,7 +37,7 @@ export default function ArtConversation({locale,ready,ai}:{locale:Lang;ready:boo
           {e.reply.artworks.length>0&&<div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">{e.reply.artworks.map(a=><article key={a.id} className={"min-w-0 overflow-hidden rounded-lg border "+(focus===a.id?"border-[#783b46]":"border-neutral-200")}><div className="relative aspect-[5/4] bg-[#f5f4f2]"><Image src={a.image} alt={a.title} fill sizes="(max-width:640px) 90vw,(max-width:1024px) 45vw, 300px" className="object-contain p-2"/></div><div className="space-y-2 p-3"><Link href={"/products/"+encodeURIComponent(a.slug)} className="block break-words text-sm font-medium underline">{a.title}</Link><p className="font-medium">{fmt.format(a.price)}</p>{a.dimensions&&<p className="text-xs text-neutral-600">{a.dimensions}</p>}<button disabled={busy} className={"min-h-11 w-full rounded border px-3 text-sm "+(focus===a.id?"border-[#783b46] bg-[#f7eff0]":"border-neutral-300")} onClick={()=>{setFocus(a.id);setChosenTitle(a.title);}}>{focus===a.id?t("Selected for questions","Sélectionnée pour les questions"):t("Ask about this work","Poser une question")}</button><SelectArtwork id={a.id}/>{e.reply?.offerAvailable&&<Link href={"/negotiation?item="+encodeURIComponent(a.id)} className="block min-h-11 rounded bg-[#783b46] px-3 py-3 text-center text-sm font-medium text-white">{t("Make an offer","Faire une offre")}</Link>}</div></article>)}</div>}
           {e.reply.rephrase&&<button disabled={busy} className="min-h-11 rounded border px-3 text-sm" onClick={()=>send(e.reply!.rephrase!,true)}>{t("Try suggested search: ","Essayer cette recherche : ")}{e.reply.rephrase}</button>}
           {e.reply.contact&&<Link href={"/contact?"+new URLSearchParams({request:e.user.slice(0,240),...(chosenTitle?{artwork:chosenTitle.slice(0,200)}:{})}).toString()} className="inline-flex min-h-11 items-center underline text-sm">{t("Ask Poykee directly","Contacter Poykee")}</Link>}
-        </div>:<p className="text-sm text-neutral-500">{t("Checking the register…","Vérification du registre…")}</p>}
+        </div>:<p className="text-sm text-neutral-500">{t("Searching the collection…","Recherche dans la collection…")}</p>}
       </div>)}
       <div ref={section}/>
     </div>

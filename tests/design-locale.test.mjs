@@ -17,12 +17,11 @@ test("the supplied brand asset is WebP and a real logo is used",()=>{
 test("homepage hero is an artwork-free editorial background with a restrained brand accent",()=>{
   const home=readFileSync(new URL("../src/app/page.tsx",import.meta.url),"utf8");
   const css=readFileSync(new URL("../src/app/globals.css",import.meta.url),"utf8");
-  const hero=home.slice(home.indexOf('<section className="poykee-hero'),home.indexOf('<section className="border-b border-neutral-200">'));
-  assert.match(hero,/poykee-hero-content/);
-  assert.match(hero,/href="\/products"/);assert.match(hero,/href="\/find"/);
+  const hero=home.slice(home.indexOf('<section className="gallery-hero'),home.indexOf('<section className="mx-auto max-w-7xl px-5 py-7'));
+  assert.match(hero,/gallery-concierge/);
+  assert.match(hero,/href="\/products"/);assert.match(hero,/action="\/assistant"/);
   assert.doesNotMatch(hero,/<Image|<img|imageUrls|background-image|url\(/);
-  assert.match(css,/\.poykee-hero \{/);
-  assert.match(css,/--poykee-accent:#78383f/);assert.match(css,/\.poykee-hero-content \{/);assert.doesNotMatch(css,/\.poykee-hero::before|\.poykee-hero::after/);
-  assert.doesNotMatch(css,/\.poykee-hero[^}]*url\(/);
-  assert.match(home,/<ProductGrid products=\{products\}/);
+  assert.match(css,/\.gallery-hero\{/);
+  assert.match(css,/#78383f/);assert.doesNotMatch(css,/\.gallery-hero[^}]*url\(/);
+  assert.match(home,/weeklySelection\(all\)/);assert.match(home,/#in-room/);
 });

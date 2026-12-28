@@ -1,5 +1,6 @@
 import {parseCriteria,refineCriteria,searchArtworks,normalize,type Criteria} from "./search.ts";
 import type {Product} from "../products";
+import {recordedDimensions} from "../catalog-quality.ts";
 export type Lang="en"|"fr";
 export type Facts={product_id:string;width_cm:number|null;height_cm:number|null;technique:string|null;artist:string|null;period:string|null;subject:string|null};
 export type Artwork={id:string;slug:string;title:string;image:string;price:number;dimensions:string|null;technique:string|null;artist:string|null;period:string|null};
@@ -16,7 +17,7 @@ export function validateMessages(value:unknown):string[]|null{
   return value.map(v=>v.trim());
 }
 const plain=(p:Product,f?:Facts):Artwork=>({id:p.id,slug:p.slug,title:p.name,image:p.imageUrls[0],price:p.price,
- dimensions:f&&positive(f.width_cm)&&positive(f.height_cm)?f.width_cm+" × "+f.height_cm+" cm":null,technique:safeText(f?.technique),artist:safeText(f?.artist),period:safeText(f?.period)});
+ dimensions:f&&positive(f.width_cm)&&positive(f.height_cm)?f.width_cm+" × "+f.height_cm+" cm":recordedDimensions(p.description),technique:safeText(f?.technique),artist:p.id==="01cd7a07-0256-458e-bebd-f7540ae17995"?null:safeText(f?.artist),period:p.id==="01cd7a07-0256-458e-bebd-f7540ae17995"?null:p.id==="55adb776-b6fc-4883-bc0e-29b183e87ac3"&&/1914/.test(p.description)?"1914":safeText(f?.period)});
 const defaultResult=(text:string,kind:Turn["kind"],additional:Partial<Turn>={}):Turn=>({text,kind,artworks:[],count:0,focus:null,offerAvailable:false,contact:false,...additional});
 function classify(text:string){
   const n=normalize(text);
@@ -40,9 +41,9 @@ function tidy(message:string){
 }
 /** The conversation derives all answers from the verified read-only dataset and
  * metadata. No model-generated price, condition, attribution, availability or offer. */
-export function converse(args:{messages:string[];focusId:string|null;products:Product[]|null;facts:Facts[];lang:Lang;negotiationEnabled:boolean}):Turn{
-  const {messages,focusId,products,facts,lang,negotiationEnabled}=args,latest=messages.at(-1)||"",kind=classify(latest);
-  if(products===null)return defaultResult(tr(lang,"The verified inventory is not available yet. I cannot confirm an artwork or price for purchase. Contact Poykee to ask about your request.","Le registre vérifié n’est pas encore disponible. Je ne peux confirmer ni une œuvre ni un prix d’achat. Contactez Poykee pour votre demande."),"unavailable",{contact:true});
+export function converse(args:{messages:string[];focusId:string|null;products:Product[]|null;facts:Facts[];lang:Lang;negotiationEnabled:boolean;verified?:boolean}):Turn{
+  const {messages,focusId,products,facts,lang,verified=true}=args,negotiationEnabled=verified&&args.negotiationEnabled,latest=messages.at(-1)||"",kind=classify(latest);
+  if(products===null)return defaultResult(tr(lang,"The catalogue is temporarily unavailable. Contact Poykee to ask about your request.","Le catalogue est temporairement indisponible. Contactez Poykee pour votre demande."),"unavailable",{contact:true});
   const eligible=products.filter(p=>p.visible&&p.inventory>0&&p.imageUrls.length>0&&p.price>0);
   const factMap=new Map(facts.map(f=>[f.product_id,f]));
   // User-selected focus is checked against the current eligible stock, never a
@@ -54,8 +55,8 @@ export function converse(args:{messages:string[];focusId:string|null;products:Pr
     if(!focused)return defaultResult(tr(lang,"Choose an artwork from the selection first so I can answer about the correct piece.","Sélectionnez d’abord une œuvre pour que je puisse répondre sur la bonne fiche."),"clarify");
     const artwork=plain(focused,factMap.get(focused.id));
     const missing=tr(lang,"Not documented; ask Poykee to confirm.","Non documenté ; à confirmer auprès de Poykee.");
-    const fields=[tr(lang,"Dimensions: ","Dimensions : ")+(artwork.dimensions||missing),tr(lang,"Technique: ","Technique : ")+(artwork.technique||missing),tr(lang,"Artist (catalogue): ","Artiste (catalogue) : ")+(artwork.artist||missing),tr(lang,"Period (catalogue): ","Époque (catalogue) : ")+(artwork.period||missing),tr(lang,"Catalogue price: USD ","Prix catalogue : USD ")+artwork.price.toFixed(2)];
-    return defaultResult(fields.join("\n"),"details",{artworks:[artwork],focus:focused.id,contact:true});
+    const fields=[tr(lang,"Dimensions: ","Dimensions : ")+(artwork.dimensions||missing),tr(lang,"Technique: ","Technique : ")+(artwork.technique||missing),tr(lang,"Artist (catalogue): ","Artiste (catalogue) : ")+(artwork.artist||missing),tr(lang,"Period (catalogue): ","Époque (catalogue) : ")+(artwork.period||missing),tr(lang,"Catalogue price: USD ","Prix catalogue : USD ")+artwork.price.toFixed(2),!verified?tr(lang,"Physical availability must be confirmed by Poykee.","Disponibilité physique à confirmer auprès de Poykee."):""];
+    return defaultResult(fields.filter(Boolean).join("\n"),"details",{artworks:[artwork],focus:focused.id,contact:true});
   }
   if(kind==="offer"){
     if(!focused)return defaultResult(tr(lang,"Select a work, or add several artworks to your selection, before requesting an offer.","Sélectionnez une œuvre ou ajoutez-en plusieurs à votre sélection avant de demander une offre."),"offer",{offerAvailable:negotiationEnabled,contact:!negotiationEnabled});
@@ -74,14 +75,14 @@ export function converse(args:{messages:string[];focusId:string|null;products:Pr
   const hasCriteria=criteria&&(criteria.artType||criteria.subjects.length||criteria.terms.length||criteria.maxPrice!==null);
   if(!hasCriteria&&!size)return defaultResult(tr(lang,"What artwork do you have in mind? You can specify a subject, artist, technique, size or budget.","Quelle œuvre recherchez-vous ? Vous pouvez préciser un sujet, un artiste, une technique, des dimensions ou un budget."),"clarify");
   // Add catalogued artist/period/technique as search text, not guessed attributes.
-  const enriched=eligible.map(p=>{const f=factMap.get(p.id);return{...p,description:[p.description,f?.artist,f?.technique,f?.period,f?.subject].filter(Boolean).join(" ")};});
+  const enriched=eligible.map(p=>{const f=factMap.get(p.id);return{...p,description:[p.description,plain(p,f).artist,f?.technique,plain(p,f).period,p.id==="01cd7a07-0256-458e-bebd-f7540ae17995"?null:f?.subject].filter(Boolean).join(" ")};});
   const hits=hasCriteria&&criteria?searchArtworks(enriched,criteria):enriched;
   const matches=size?hits.filter(p=>{const f=factMap.get(p.id);return f&&positive(f.width_cm)&&positive(f.height_cm)&&(f.width_cm as number)<=size!.width&&(f.height_cm as number)<=size!.height;}):hits;
-  if(!matches.length)return defaultResult(tr(lang,"No verified exact match. Try a broader subject or budget, or send Poykee a request. I will not suggest unverified stock.","Aucune correspondance exacte dans le stock vérifié. Essayez un sujet ou un budget plus large, ou envoyez votre demande à Poykee. Je ne proposerai pas de stock non vérifié."),"search",{contact:true});
+  if(!matches.length)return defaultResult(verified?tr(lang,"No verified exact match. Try a broader subject or budget, or send Poykee a request. I will not suggest unverified stock.","Aucune correspondance exacte dans le stock vérifié. Essayez un sujet ou un budget plus large, ou envoyez votre demande à Poykee. Je ne proposerai pas de stock non vérifié."):tr(lang,"No exact match in the published catalogue. Try a broader search or ask Poykee directly.","Aucune correspondance exacte dans le catalogue publié. Élargissez votre recherche ou contactez Poykee."),"search",{contact:true});
   const summary=[
-    tr(lang,matches.length+" matching verified work"+(matches.length===1?"":"s")+".",matches.length+" œuvre"+(matches.length===1?"":"s")+" du registre vérifié."),
+    verified?tr(lang,matches.length+" matching verified work"+(matches.length===1?"":"s")+".",matches.length+" œuvre"+(matches.length===1?"":"s")+" du registre vérifié."):tr(lang,matches.length+" matching work"+(matches.length===1?"":"s")+" in the published catalogue. Physical availability is subject to confirmation.",matches.length+" œuvre"+(matches.length===1?"":"s")+" dans le catalogue publié. Disponibilité physique à confirmer."),
     size?tr(lang,"Maximum width × height: ","Largeur × hauteur maximales : ")+size.width+" × "+size.height+" cm.":"",
     tr(lang,"Choose a work for more details, or refine the selection. Prices are in USD before shipping.","Choisissez une œuvre pour plus de détails, ou affinez votre sélection. Les prix sont en USD hors livraison.")
   ].filter(Boolean).join(" ");
-  return defaultResult(summary,"search",{artworks:matches.slice(0,6).map(p=>plain(p,factMap.get(p.id))),count:matches.length,offerAvailable:negotiationEnabled});
+  return defaultResult(summary,"search",{artworks:matches.slice(0,6).map(p=>plain(p,factMap.get(p.id))),count:matches.length,offerAvailable:negotiationEnabled,contact:!verified});
 }
