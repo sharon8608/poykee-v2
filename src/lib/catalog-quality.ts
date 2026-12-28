@@ -6,7 +6,7 @@ export function formatDescription(value: string) {
   return value.replace(/\\r?\\n/g, "\n")
     .replace(/<\/?(?:p|div|br)\b[^>]*>/gi, "\n")
     // Do not backtrack from "inches" to "inche" (or to "inch").
-    .replace(/(\d(?:[.,]\d+)?\s*(?:cm|inches|inch(?!es)))(?=[a-z])/gi, "$1\n")
+    .replace(/(\d(?:[.,]\d+)?\s*(?:cm|mm|inches|inch(?!es)))(?=[a-z])/gi, "$1\n")
     .replace(/\b(canvas|board|cardboard|paper|wood|panel|isorel|copper|linen|print)(?=\d|(?:un)?signed|dated|holes?|scratches|stains|damag|folds?|cuts?|stick|laminat|cracks?|tears?|restor|repairs?|small|tiny|missing|glued|need|dirty|dimension|stamp|artist|written|foxing|mount|indent|torn)/gi, "$1\n")
     .replace(/\b(canvas|board|cardboard|paper|wood|panel|isorel|copper|linen)(?=[A-Z])/g, "$1\n")
     .replace(/\b((?:un)?signed)(?=\d|holes?|scratches|stains|tears?|missing|small|tiny|old|restoration|dated|indents?|damag|folds?|cuts?|stick|laminat|cracks?|repairs?|need|dirty|stamp)/gi, "$1\n")
@@ -46,6 +46,7 @@ export function catalogQuality(product: Product): Product {
   if (p.id === "01cd7a07-0256-458e-bebd-f7540ae17995" && /34\s*[x×]\s*24\s*cm/i.test(p.description)) {
     return {...p,name:"Village Street — Signed Oil on Canvas, Lambert attribution to confirm",collection:["Landscapes / Cityviews","Paintings"]};
   }
+  if(p.id==="1033bc10-c0e3-4d49-80c5-35ba3ccc8f81"&&/signed,\s*191717\s*cm/i.test(p.description))return {...p,description:p.description.replace(/signed,\s*191717\s*cm/i,"signed\nDate and dimensions to confirm")};
   const date=dated[p.id];
   if(date&&p.name.includes(date.year))return {...p,collection:p.collection.map(c=>date.from.test(c)?date.to:c)};
   if(p.id==="284d2ac4-279a-4032-bff0-392ddec49347"&&/1884\s*[-–]\s*1854/.test(p.name)){

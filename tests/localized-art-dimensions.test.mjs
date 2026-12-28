@@ -14,6 +14,8 @@ test("dimensions are converted consistently and equivalent duplicate measurement
   assert.equal(localizeDimensions("30 cm x 40 cm","en"),"11.81 × 15.75 in");
   assert.equal(localizeDimensions("Oil on board, 1904 and unsigned","en"),"Oil on board, 1904 and unsigned");
   assert.equal(localizeDimensions("Diameter 12 cm","en"),"Diameter 4.72 in");
+  assert.equal(localizeDimensions("162 x 105 mm","fr"),"16,2 × 10,5 cm");
+  assert.equal(localizeDimensions("162 x 105 mm","en"),"6.38 × 4.13 in");
 });
 test("ambiguous dimensions are never silently used for filters or confirmation",()=>{
   const conflicting="24 x 30 cm / 2 x 3 inches";
