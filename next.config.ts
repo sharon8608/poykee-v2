@@ -5,6 +5,15 @@ const supabaseHost = process.env.NEXT_PUBLIC_SUPABASE_URL
   : null;
 
 const nextConfig: NextConfig = {
+  // Exact site-wide Wix routes from the Search Console 404 export.
+  // Product URLs are handled by the catalogue identity resolver; never guess.
+  async redirects() {
+    return [
+      { source: "/about-us", destination: "/about", permanent: true },
+      { source: "/painting", destination: "/products?category=paintings", permanent: true },
+      { source: "/prints", destination: "/products?category=prints", permanent: true },
+    ];
+  },
   images: {
     remotePatterns: [
       { protocol: "https", hostname: "static.wixstatic.com" },
